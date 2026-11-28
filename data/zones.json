@@ -1,15 +1,24 @@
 {
   "plains": {
-	"encounter_chance": 0.06,
 	"monsters": [
-	  {"id":"goblin", "weight":5},
-	  {"id":"wolf", "weight":3}
+	  {"id":"goblin", "weight":4},
+	  {"id":"wolf", "weight":4},
+	  {"id":"u4_giant_rat", "weight":2},
+	  {"id":"bandit", "weight":1}
+	]
+  },
+  "forest": {
+	"monsters": [
+	  {"id":"wolf", "weight":3},
+	  {"id":"u4_giant_spider", "weight":3},
+	  {"id":"goblin", "weight":2},
+	  {"id":"u4_giant_bat", "weight":1}
 	]
   },
   "mountains": {
-	"encounter_chance": 0.12,
 	"monsters": [
 	  {"id":"orc", "weight":4},
+	  {"id":"skeleton", "weight":3},
 	  {"id":"young_dragon", "weight":1}
 	]
   }

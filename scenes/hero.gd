@@ -944,15 +944,6 @@ func move(action):
 	if moved_now and not in_combat:
 		Party.check_field_warnings(get_current_tile_type(), get_tree().current_scene.scene_file_path)
 
-	# Check for random encounters on overworld only
-	if not in_combat and "overworld" in get_tree().current_scene.scene_file_path:
-		var tile_type = get_current_tile_type()
-		var zone_id = "plains" if tile_type in ["4", "5", "3"] else "mountains" if tile_type in ["7", "8"] else ""
-		if zone_id != "":
-			var em = get_node_or_null("/root/EncounterManager")
-			if em:
-				em.on_hero_moved(zone_id)
-
 func get_current_tile_type() -> String:
 	var tm = get_tilemap()
 	if not tm:
@@ -1007,6 +998,14 @@ func start_combat_encounter(enemy_list: Array[String]):
 	is_moving = false
 	move_timer.stop()
 
+	# Overworld gumps vanish when combat begins; they are scene-local and will
+	# be spawned again after the fight.
+	var current_scene = get_tree().current_scene
+	if current_scene:
+		var gump_manager = current_scene.get_node_or_null("MonsterGumps")
+		if gump_manager and gump_manager.has_method("on_combat_started"):
+			gump_manager.on_combat_started()
+
 	stored_overworld_scene = get_tree().current_scene
 	if spellbook_ui and spellbook_ui.is_open():
 		spellbook_ui.close()
@@ -1026,6 +1025,10 @@ func start_combat_encounter(enemy_list: Array[String]):
 	if not combat_scene:
 		in_combat = false
 		dialog_tree.set_process_unhandled_input(true)
+		if current_scene:
+			var failed_manager = current_scene.get_node_or_null("MonsterGumps")
+			if failed_manager and failed_manager.has_method("on_combat_ended"):
+				failed_manager.on_combat_ended()
 		return
 	var combat_instance = combat_scene.instantiate()
 
@@ -1054,6 +1057,9 @@ func _on_combat_ended(victory: bool):
 		Audio.resume_music()
 		camera.make_current()
 		_refresh_party_ui()
+		var gump_manager = stored_overworld_scene.get_node_or_null("MonsterGumps")
+		if is_instance_valid(gump_manager) and gump_manager.has_method("on_combat_ended"):
+			gump_manager.on_combat_ended()
 	elif not victory:
 		# Defeat: return to menu
 		Audio.stop_music()

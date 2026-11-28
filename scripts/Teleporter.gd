@@ -37,7 +37,16 @@ func _on_body_exited(body):
 func teleport_player(player_node):
 	# stop any children activities before changing the scene
 	_on_body_exited(player_node)
-	
+
+	# Leaving the overworld (village, dungeon, keep) clears every wandering
+	# monster. The overworld scene owns its gumps, but resetting here also keeps
+	# an in-flight spawn timer from carrying over if the scene is reused.
+	var current_scene = get_tree().current_scene
+	if current_scene:
+		var gump_manager = current_scene.get_node_or_null("MonsterGumps")
+		if gump_manager and gump_manager.has_method("reset_encounters"):
+			gump_manager.reset_encounters()
+
 	var camera:FollowingCamera2D = get_tree().current_scene.get_node("Camera2D")
 		
 	var return_destination = destination_id

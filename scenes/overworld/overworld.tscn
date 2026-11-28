@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=4 uid="uid://75k4u5aie0cg"]
+[gd_scene load_steps=19 format=4 uid="uid://75k4u5aie0cg"]
 
 [ext_resource type="TileSet" uid="uid://br0h1p1uc07xg" path="res://res/euphoric.tres" id="1_c7s6e"]
 [ext_resource type="Script" uid="uid://dpantfjkxrp6o" path="res://scenes/village_music.gd" id="2_8is1o"]
@@ -15,6 +15,7 @@
 [ext_resource type="Script" uid="uid://d0ua4d5co06x1" path="res://scenes/overworld/fog_manager.gd" id="14_5tehe"]
 [ext_resource type="Script" uid="uid://bm8bq6awoidao" path="res://scenes/dungeon/unjust/dungeon_unjust.gd" id="14_n1psn"]
 
+[ext_resource type="Script" path="res://scripts/EncounterManager.gd" id="15_gumps"]
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_be0no"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_2lpho"]
@@ -177,3 +178,6 @@ texture = ExtResource("13_gw3fx")
 
 [node name="fog_manager" type="Node2D" parent="."]
 script = ExtResource("14_5tehe")
+
+[node name="MonsterGumps" type="Node2D" parent="."]
+script = ExtResource("15_gumps")
