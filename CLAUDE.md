@@ -18,7 +18,7 @@ Euphoric is an Ultima IV-inspired 2D RPG built in **Godot 4.6** using **GDScript
 scripts/          # Core game systems (singletons, combat, dialog, inventory, etc.)
 scenes/           # Scene files (.tscn) and scene-specific scripts (.gd)
   overworld/      # Overworld map and fog manager
-  settlement/     # Village scenes (valewind, eldoria, hut_alvo, gemini)
+  settlement/     # Village scenes (valewind, eldoria, hut_alvo, gemini, maplegrove)
   dungeon/        # Dungeon scenes (despair, unjust, avarice)
   char_gen/       # Character creation quiz
   menu/           # Main menu

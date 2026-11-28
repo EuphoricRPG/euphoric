@@ -122,6 +122,9 @@ texture = ExtResource("10_wslke")
 [node name="village_maplegrove" type="Area2D" parent="."]
 position = Vector2(4592, 2512)
 script = ExtResource("9_mlgqr")
+area_name = "Village of Maplegrove"
+destination_id = "start"
+target_scene = "res://scenes/settlement/maplegrove/maplegrove.tscn"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="village_maplegrove"]
 shape = SubResource("RectangleShape2D_nakos")

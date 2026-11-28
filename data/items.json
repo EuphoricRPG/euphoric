@@ -340,6 +340,13 @@
       "defense": 1,
       "slot": "accessory",
       "price": 150
+    },
+    "moonstone_charm": {
+      "name": "Moonstone Charm",
+      "description": "A milky stone on a braided root cord, cool to the touch. The druids of Maplegrove cut it from the moonwell's first stone.",
+      "defense": 3,
+      "slot": "accessory",
+      "price": 300
     }
   },
   "reagents": {

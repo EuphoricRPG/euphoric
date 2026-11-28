@@ -357,8 +357,17 @@
 			"DESCRIPTION": "An elderly druid cloaked in leaves, staff in hand.",
 			"GENDER": "Male",
 			"AGE": 72,
-			"HOOK": "Sacred stones sing when the moons are full.",
-			"CLEAN_NAME": "Elder Rowan"
+			"HOOK": "The sacred stones sing only when walked in the old order: root, thorn, ember, frost.",
+			"CLEAN_NAME": "Elder Rowan",
+			"location": {
+				"x": 22,
+				"y": 11
+			},
+			"SPRITE": "druid",
+			"RITE": "Four stones ring the moonwell. Walk them root, thorn, ember, frost, and the bramble gate will open.",
+			"STONES": "Root for earth, thorn for the hedge, ember for the hearth, frost for the moon.",
+			"MOONWELL": "Its waters remember the moon. Let them wash your wounds when you pass.",
+			"GROVE": "Behind the bramble gate lies the hidden grove. We have kept it since before the kings."
 		},
 		{
 			"NAME": "I am Sylvie.",
@@ -368,8 +377,39 @@
 			"DESCRIPTION": "A young woman with a pouch of herbs and a mischievous smile.",
 			"GENDER": "Female",
 			"AGE": 26,
-			"HOOK": "Roots near Brightwatch glow faintly when burned.",
-			"CLEAN_NAME": "Sylvie"
+			"HOOK": "The old song names the order: root, thorn, ember, frost.",
+			"CLEAN_NAME": "Sylvie",
+			"location": {
+				"x": 36,
+				"y": 22
+			},
+			"SPRITE": "druid",
+			"HERBS": "Moonpetal for sleep, thorns for courage, embers for fever.",
+			"RITE": "Elder Rowan keeps the rite. Walk the four stones and the grove will answer.",
+			"MOONWELL": "The well heals those who come in need. It asks no coin.",
+			"JOINABLE": true,
+			"JOIN_REQUIRES": "maplegrove_rite",
+			"JOIN_REFUSAL": "Not until the stones sing again. Help Elder Rowan wake them, and I will walk with you.",
+			"TRAITS": [
+				"healer",
+				"quest_reminder",
+				"lore"
+			],
+			"WEAPON": "staff",
+			"HP": 30,
+			"ATTACK": 6,
+			"DEFENSE": 2,
+			"DEX": 9,
+			"HIT": 72,
+			"DODGE": 6,
+			"JOIN_TEXT": "Sylvie shoulders her herb satchel. \"Then the stones are awake. I will tend your wounds on the road.\"",
+			"LORE": "The druids do not worship trees. We remember what the trees remember.",
+			"CHIME_INS": {
+				"STONES": "Root, thorn, ember, frost. The old song is not idle poetry.",
+				"RITE": "The stones remember every footstep. Walk them in the old order.",
+				"MOONWELL": "The well gives freely, but it does not forget who came to it.",
+				"GROVE": "The hidden grove is the oldest part of Maplegrove. Even Elder Rowan speaks softly there."
+			}
 		},
 		{
 			"NAME": "I am Brann.",
@@ -379,8 +419,15 @@
 			"DESCRIPTION": "A rugged man with a bow and quiet demeanor.",
 			"GENDER": "Male",
 			"AGE": 45,
-			"HOOK": "I’ve seen shadows move where no beast should tread.",
-			"CLEAN_NAME": "Brann"
+			"HOOK": "The forest edge is restless. Something moves where no beast should.",
+			"CLEAN_NAME": "Brann",
+			"location": {
+				"x": 7,
+				"y": 16
+			},
+			"SPRITE": "ranger",
+			"FOREST": "The trees here are older than the village. They do not welcome strangers.",
+			"GROVE": "Only the rite opens the bramble gate. Do not force it."
 		},
 		{
 			"NAME": "I am Mariel.",
@@ -390,8 +437,15 @@
 			"DESCRIPTION": "A serene woman with flowers woven in her hair.",
 			"GENDER": "Female",
 			"AGE": 40,
-			"HOOK": "Songs speak of a hidden glade that heals wounds.",
-			"CLEAN_NAME": "Mariel"
+			"HOOK": "The children sing the old order: root, thorn, ember, frost.",
+			"CLEAN_NAME": "Mariel",
+			"location": {
+				"x": 19,
+				"y": 24
+			},
+			"SPRITE": "bard",
+			"SONG": "Root for the earth, thorn for the hedge, ember for the hearth, frost for the moon.",
+			"STONES": "Walk the four stones in the order the song gives, and the grove will wake."
 		},
 		{
 			"NAME": "I am Taren.",
@@ -401,8 +455,15 @@
 			"DESCRIPTION": "A wiry man with a satchel full of fungi and a crooked grin.",
 			"GENDER": "Male",
 			"AGE": 32,
-			"HOOK": "Beware red-capped mushrooms—they are cursed.",
-			"CLEAN_NAME": "Taren"
+			"HOOK": "The red-capped mushrooms are cursed. The pale ones in the grove are not.",
+			"CLEAN_NAME": "Taren",
+			"location": {
+				"x": 42,
+				"y": 20
+			},
+			"SPRITE": "citizen",
+			"MUSHROOM": "Mushrooms from the hidden grove are said to hold a little moonlight.",
+			"GROVE": "The druids let no one pick in the grove until the stones are walked."
 		},
 		{
 			"NAME": "I am Elwen.",
@@ -412,8 +473,15 @@
 			"DESCRIPTION": "A gentle woman sanding a wooden talisman with care.",
 			"GENDER": "Female",
 			"AGE": 53,
-			"HOOK": "Charms crack near Castle Moonfel’s gates.",
-			"CLEAN_NAME": "Elwen"
+			"HOOK": "My charms crack near the bramble gate. Old wood remembers old vows.",
+			"CLEAN_NAME": "Elwen",
+			"location": {
+				"x": 13,
+				"y": 25
+			},
+			"SPRITE": "tinker",
+			"CHARM": "A charm is only a reminder. The power was always in the wearer.",
+			"GROVE": "The moon altar in the grove holds a charm older than any I can carve."
 		},
 		{
 			"NAME": "I am Garric.",
@@ -423,8 +491,16 @@
 			"DESCRIPTION": "A tall druid with bark-stained hands and a solemn gaze.",
 			"GENDER": "Male",
 			"AGE": 60,
-			"HOOK": "Animals flee when the northern wind blows.",
-			"CLEAN_NAME": "Garric"
+			"HOOK": "The sacred grove is waking. I feel it in the roots.",
+			"CLEAN_NAME": "Garric",
+			"location": {
+				"x": 26,
+				"y": 9
+			},
+			"SPRITE": "druid",
+			"GROVE": "The altar in the grove is not for show. Walk the stones and see.",
+			"STONES": "Root, thorn, ember, frost. The order is the promise.",
+			"MOONWELL": "The well is the grove's heart. Tread gently."
 		},
 		{
 			"NAME": "I am Pyria.",
@@ -434,8 +510,15 @@
 			"DESCRIPTION": "A kind druidess carrying vials of herbs and a warm smile.",
 			"GENDER": "Female",
 			"AGE": 35,
-			"HOOK": "A sickness spreads from the mining town of Blackwater.",
-			"CLEAN_NAME": "Pyria"
+			"HOOK": "A sickness spreads from Blackwater. The moonwell may be our best hope.",
+			"CLEAN_NAME": "Pyria",
+			"location": {
+				"x": 27,
+				"y": 18
+			},
+			"SPRITE": "druid",
+			"HEAL": "I can mend wounds, but the moonwell mends the spirit.",
+			"MOONWELL": "Its light is strongest when the party is weary. Do not hoard your strength."
 		},
 		{
 			"NAME": "I am Loric.",
@@ -445,8 +528,15 @@
 			"DESCRIPTION": "A thin man with ink-stained fingers and skyward eyes.",
 			"GENDER": "Male",
 			"AGE": 48,
-			"HOOK": "Strange constellations appear only above Brightwatch.",
-			"CLEAN_NAME": "Loric"
+			"HOOK": "Strange constellations appear above Brightwatch, and above this well.",
+			"CLEAN_NAME": "Loric",
+			"location": {
+				"x": 6,
+				"y": 17
+			},
+			"SPRITE": "mage",
+			"STARS": "The stars over the moonwell answer the stones. Four points, four names.",
+			"MOONWELL": "The water holds a reflection of the sky. On clear nights the reflection moves."
 		},
 		{
 			"NAME": "I am Ysolde.",
@@ -456,8 +546,15 @@
 			"DESCRIPTION": "A cheerful young woman crowned with blossoms.",
 			"GENDER": "Female",
 			"AGE": 19,
-			"HOOK": "Children say faeries dance near Willowbend at dusk.",
-			"CLEAN_NAME": "Ysolde"
+			"HOOK": "Faeries dance near Willowbend at dusk. Here, the moon dances in the water.",
+			"CLEAN_NAME": "Ysolde",
+			"location": {
+				"x": 20,
+				"y": 28
+			},
+			"SPRITE": "bard",
+			"GLADE": "The hidden glade is real. I have seen its light through the brambles.",
+			"POND": "The old pond is where the village washes its worries."
 		}
 	],
 	"Willowbend": [
