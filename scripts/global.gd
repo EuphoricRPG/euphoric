@@ -49,6 +49,7 @@ func save_game(scene_path: String, hero_pos: Vector2):
 		"equipped": inventory.equipped.duplicate(),
 		"gold": inventory.gold,
 		"magic": Magic.to_dict(),
+		"party": Party.to_dict(),
 	}
 	var file = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	file.store_var(data)
@@ -75,6 +76,7 @@ func apply_save(data: Dictionary):
 	inventory.equipped = equipment
 	inventory.gold = data.get("gold", 100)
 	Magic.from_dict(data.get("magic", {}))
+	Party.from_dict(data.get("party", {}))
 	pending_hero_pos = Vector2(data.get("hero_x", 0), data.get("hero_y", 0))
 	# The target scene must spawn a fresh hero for the loaded position.
 	player_in_scene = false
@@ -90,6 +92,9 @@ func reset_session():
 	var magic = get_node_or_null("/root/Magic")
 	if magic:
 		magic.reset_for_new_game()
+	var party = get_node_or_null("/root/Party")
+	if party:
+		party.reset()
 
 func has_save() -> bool:
 	return FileAccess.file_exists(SAVE_PATH)

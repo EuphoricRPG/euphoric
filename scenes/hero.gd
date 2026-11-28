@@ -43,6 +43,16 @@ func get_tilemap() -> TileMapLayer:
 @onready var dialog_tree: dialog_system = dialog_system.new()
 var spellbook_ui: SpellbookUI = null
 
+# --- Party UI ---
+var party_canvas: CanvasLayer = null
+var party_hud: Panel = null
+var party_hud_label: Label = null
+var party_panel: Panel = null
+var party_panel_text: RichTextLabel = null
+var party_banner: Label = null
+var party_banner_timer: Timer = null
+var party_selected: int = 0
+
 func _ready():
 	move_timer = Timer.new()
 	move_timer.wait_time = 0.25  # Time between each step
@@ -54,6 +64,7 @@ func _ready():
 	spellbook_ui = SpellbookUI.new()
 	spellbook_ui.closed.connect(_on_spellbook_closed)
 	add_child(spellbook_ui)
+	setup_party_ui()
 	
 	# Restore saved position if loading a save
 	if Global.pending_hero_pos != Vector2.ZERO:
@@ -69,6 +80,263 @@ func setup_dialog_system():
 	dialog_tree.connect("state_changed", _on_dialog_state_changed)
 
 
+# --- Party UI -------------------------------------------------------------
+
+func setup_party_ui():
+	if party_canvas:
+		return
+	party_canvas = CanvasLayer.new()
+	party_canvas.layer = 20
+	add_child(party_canvas)
+
+	var hud_style := StyleBoxFlat.new()
+	hud_style.bg_color = Color(0.08, 0.09, 0.16, 0.9)
+	hud_style.border_width_left = 2
+	hud_style.border_width_right = 2
+	hud_style.border_width_top = 2
+	hud_style.border_width_bottom = 2
+	hud_style.border_color = Color(0.6, 0.55, 0.35)
+
+	party_hud = Panel.new()
+	party_hud.position = Vector2(16, 16)
+	party_hud.size = Vector2(300, 100)
+	party_hud.add_theme_stylebox_override("panel", hud_style)
+	party_hud.visible = false
+	party_canvas.add_child(party_hud)
+
+	party_hud_label = Label.new()
+	party_hud_label.position = Vector2(10, 7)
+	party_hud_label.size = Vector2(280, 86)
+	party_hud_label.add_theme_font_override("font", load("res://res/blackchancery.regular.ttf"))
+	party_hud_label.add_theme_font_size_override("font_size", 14)
+	party_hud_label.add_theme_color_override("font_color", Color.WHITE)
+	party_hud.add_child(party_hud_label)
+
+	party_panel = Panel.new()
+	party_panel.size = Vector2(560, 380)
+	party_panel.position = Vector2((1280 - party_panel.size.x) / 2.0, (720 - party_panel.size.y) / 2.0)
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.07, 0.08, 0.15, 0.97)
+	panel_style.border_width_left = 2
+	panel_style.border_width_right = 2
+	panel_style.border_width_top = 2
+	panel_style.border_width_bottom = 2
+	panel_style.border_color = Color(0.7, 0.6, 0.3)
+	party_panel.add_theme_stylebox_override("panel", panel_style)
+	party_panel.visible = false
+	party_canvas.add_child(party_panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.position = Vector2(18, 12)
+	vbox.size = party_panel.size - Vector2(36, 24)
+	vbox.add_theme_constant_override("separation", 6)
+	party_panel.add_child(vbox)
+
+	var title := Label.new()
+	title.text = "The Company"
+	title.add_theme_font_override("font", load("res://res/blackchancery.regular.ttf"))
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", Color(1.0, 0.86, 0.35))
+	vbox.add_child(title)
+	vbox.add_child(HSeparator.new())
+
+	party_panel_text = RichTextLabel.new()
+	party_panel_text.bbcode_enabled = true
+	party_panel_text.custom_minimum_size = Vector2(520, 270)
+	party_panel_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	party_panel_text.add_theme_font_override("normal_font", load("res://res/blackchancery.regular.ttf"))
+	party_panel_text.add_theme_font_size_override("normal_font_size", 15)
+	party_panel_text.add_theme_color_override("default_color", Color.WHITE)
+	vbox.add_child(party_panel_text)
+
+	var footer := Label.new()
+	footer.text = "Up/Down select    D dismiss    P/Esc close    R remind"
+	footer.add_theme_font_override("font", load("res://res/blackchancery.regular.ttf"))
+	footer.add_theme_font_size_override("font_size", 13)
+	footer.add_theme_color_override("font_color", Color(0.75, 0.75, 0.8))
+	vbox.add_child(footer)
+
+	party_banner = Label.new()
+	party_banner.position = Vector2(240, 640)
+	party_banner.size = Vector2(800, 50)
+	party_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	party_banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	party_banner.add_theme_font_override("font", load("res://res/blackchancery.regular.ttf"))
+	party_banner.add_theme_font_size_override("font_size", 18)
+	party_banner.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45))
+	party_banner.add_theme_color_override("font_shadow_color", Color.BLACK)
+	party_banner.add_theme_constant_override("shadow_offset_x", 2)
+	party_banner.add_theme_constant_override("shadow_offset_y", 2)
+	party_banner.visible = false
+	party_canvas.add_child(party_banner)
+
+	party_banner_timer = Timer.new()
+	party_banner_timer.wait_time = 6.0
+	party_banner_timer.one_shot = true
+	party_banner_timer.timeout.connect(_on_party_banner_timeout)
+	add_child(party_banner_timer)
+
+	Party.party_changed.connect(_on_party_changed)
+	Party.member_hp_changed.connect(_on_member_hp_changed)
+	Party.message_emitted.connect(_on_party_message)
+	_refresh_party_ui()
+
+
+func _on_party_changed():
+	_refresh_party_ui()
+
+
+func _on_member_hp_changed(_member: Dictionary):
+	_refresh_party_ui()
+
+
+func _refresh_party_ui():
+	if not party_hud:
+		return
+	if in_combat:
+		party_hud.visible = false
+		if party_panel:
+			party_panel.visible = false
+		return
+	var has_members: bool = not Party.members.is_empty()
+	party_hud.visible = has_members
+	if not has_members:
+		if party_panel:
+			party_panel.visible = false
+		return
+	var lines: Array[String] = [
+		"Party %d/%d" % [Party.members.size() + 1, Party.MAX_PARTY_SIZE],
+		"%s  HP %d/%d" % [Global.stats.player_name, Global.stats.current_hp, Global.stats.max_hp],
+	]
+	for member in Party.members:
+		lines.append("%s  HP %d/%d" % [
+			str(member.get("name", "Companion")),
+			int(member.get("hp", 0)),
+			int(member.get("max_hp", 1)),
+		])
+	party_hud_label.text = "\n".join(lines)
+	party_hud.size.y = 18 + lines.size() * 18
+	party_hud_label.size = party_hud.size - Vector2(20, 12)
+	if party_panel and party_panel.visible:
+		_refresh_party_panel()
+
+
+func open_party_panel():
+	if not party_panel:
+		return
+	if party_panel.visible:
+		close_party_panel()
+		return
+	if dialog_tree and dialog_tree.is_busy():
+		return
+	if spellbook_ui and spellbook_ui.is_open():
+		return
+	if inventory_panel:
+		close_inventory()
+	party_selected = 0
+	party_panel.visible = true
+	_refresh_party_panel()
+
+
+func close_party_panel():
+	if party_panel:
+		party_panel.visible = false
+
+
+func toggle_party_panel():
+	open_party_panel()
+
+
+func _refresh_party_panel():
+	if not party_panel_text:
+		return
+	party_selected = clampi(party_selected, 0, maxi(0, Party.members.size() - 1))
+	var lines: Array[String] = []
+	lines.append("[color=yellow]%s[/color]  HP %d/%d  Lv %d  (%s)" % [
+		Global.stats.player_name, Global.stats.current_hp, Global.stats.max_hp,
+		Global.stats.level, Global.stats.virtue if Global.stats.virtue else "—",
+	])
+	lines.append("")
+	if Party.members.is_empty():
+		lines.append("[color=gray]You travel alone. Some NPCs will join if they have the JOINABLE flag set — ask them about JOINING.[/color]")
+	else:
+		for i in range(Party.members.size()):
+			var member = Party.members[i]
+			var traits: String = Party.describe_traits(member)
+			var selected := i == party_selected
+			var color := "yellow" if selected else "white"
+			var prefix := "► " if selected else "   "
+			lines.append("[color=%s]%s%s[/color]  HP %d/%d  ATK %d  DEF %d" % [
+				color, prefix, str(member.get("name", "Companion")),
+				int(member.get("hp", 0)), int(member.get("max_hp", 1)),
+				int(member.get("attack", 0)), int(member.get("defense", 0)),
+			])
+			if traits != "":
+				lines.append("      [color=cyan]%s[/color]" % traits)
+	party_panel_text.text = "\n".join(lines)
+	party_panel_text.scroll_to_line(0)
+
+
+func handle_party_input(event: InputEvent):
+	if event.is_action_pressed("ui_party") or event.is_action_pressed("ui_cancel"):
+		close_party_panel()
+		return
+	if Party.members.is_empty():
+		return
+	if event.is_action_pressed("ui_up") or event.is_action_pressed("move_up"):
+		party_selected = (party_selected - 1 + Party.members.size()) % Party.members.size()
+		_refresh_party_panel()
+	elif event.is_action_pressed("ui_down") or event.is_action_pressed("move_down"):
+		party_selected = (party_selected + 1) % Party.members.size()
+		_refresh_party_panel()
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_D:
+		_dismiss_selected_party_member()
+
+
+func _dismiss_selected_party_member():
+	if Party.members.is_empty():
+		return
+	var member = Party.members[clampi(party_selected, 0, Party.members.size() - 1)]
+	Party.dismiss(str(member.get("id", "")))
+	_refresh_party_ui()
+	_refresh_party_panel()
+
+
+func _request_party_reminder():
+	if Party.members.is_empty():
+		_show_party_banner("You have no companions to counsel you yet.")
+		return
+	var scene_path := ""
+	if get_tree() and get_tree().current_scene:
+		scene_path = get_tree().current_scene.scene_file_path
+	var text: String = Party.remind(scene_path, get_current_tile_type())
+	if text == "":
+		_show_party_banner("No one in the party can recall the next step.")
+
+
+func _on_party_message(speaker: String, text: String):
+	if in_combat:
+		return
+	if speaker == "":
+		_show_party_banner(text)
+	else:
+		_show_party_banner("%s: %s" % [speaker, text])
+
+
+func _show_party_banner(text: String):
+	if not party_banner:
+		return
+	party_banner.text = text
+	party_banner.visible = true
+	if party_banner_timer:
+		party_banner_timer.start()
+
+
+func _on_party_banner_timeout():
+	if party_banner:
+		party_banner.visible = false
+
+
 # Calls the move function with the appropriate input key
 # if any input map action is triggered
 func _unhandled_input(event):
@@ -77,6 +345,8 @@ func _unhandled_input(event):
 	if spellbook_ui and spellbook_ui.is_open():
 		return
 	if inventory_panel:
+		return
+	if party_panel and party_panel.visible:
 		return
 	for action in inputs.keys():
 		if event.is_action_pressed(action) and not is_moving:
@@ -266,10 +536,22 @@ func _input(event):
 
 	if spellbook_ui and spellbook_ui.is_open():
 		return
+	if party_panel and party_panel.visible:
+		handle_party_input(event)
+		get_viewport().set_input_as_handled()
+		return
 	if inventory_panel and inventory_panel.visible:
 		handle_inventory_input(event)
 		return
 	if dialog_tree and dialog_tree.is_busy():
+		return
+	if event.is_action_pressed("ui_party"):
+		open_party_panel()
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("ui_remind"):
+		_request_party_reminder()
+		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_spellbook"):
 		open_spellbook()
@@ -303,13 +585,20 @@ func move(action):
 	ray_cast_2d.force_raycast_update()
 	
 	var new_pos = global_position + destination
+	var moved_now := false
 	if not ray_cast_2d.is_colliding():
 		if can_move_to(new_pos):
 			has_moved = true
+			moved_now = true
 			global_position = new_pos
 	play_step_sound()
 	moved.emit()
-	
+
+	# Companions with appropriate traits can call out danger as the party
+	# travels. This is rate-limited inside PartyManager.
+	if moved_now and not in_combat:
+		Party.check_field_warnings(get_current_tile_type(), get_tree().current_scene.scene_file_path)
+
 	# Check for random encounters on overworld only
 	if not in_combat and "overworld" in get_tree().current_scene.scene_file_path:
 		var tile_type = get_current_tile_type()
@@ -376,6 +665,13 @@ func start_combat_encounter(enemy_list: Array[String]):
 	stored_overworld_scene = get_tree().current_scene
 	if spellbook_ui and spellbook_ui.is_open():
 		spellbook_ui.close()
+	if party_panel:
+		party_panel.visible = false
+	if party_hud:
+		party_hud.visible = false
+	if party_banner:
+		party_banner.visible = false
+	Party.check_combat_warnings(enemy_list)
 	Audio.stop_music()
 	dialog_tree.set_process_unhandled_input(false)
 
@@ -410,6 +706,7 @@ func _on_combat_ended(victory: bool):
 		dialog_tree.set_process_unhandled_input(true)
 		Audio.resume_music()
 		camera.make_current()
+		_refresh_party_ui()
 	elif not victory:
 		# Defeat: return to menu
 		Audio.stop_music()

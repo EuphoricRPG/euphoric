@@ -31,7 +31,8 @@ test/             # Test scenes
 ## Key Architecture
 
 ### Autoloads (Singletons)
-- `Global` (`scripts/global.gd`) — holds `player_inventory` instance, `player_in_scene` flag
+- `Global` (`scripts/global.gd`) — holds `player_inventory` instance, `player_in_scene` flag, save/load orchestration
+- `Party` (`scripts/party_manager.gd`) — companion roster, join flags, traits, field warnings, quest reminders, party save data
 - `Magic` (`scripts/magic_system.gd`) — Britannian spell circles, reagents, ordered ritual preparation, prepared charges, casting, persistence
 - `DialogManager` (`scripts/dialog_manager.gd`) — loads `res/npcs.json`, spawns NPCs in village scenes
 - `EncounterManager` (`scripts/EncounterManager.gd`) — zone-based random encounters from JSON
@@ -42,6 +43,7 @@ test/             # Test scenes
 - `CombatSystem` (`scripts/combat_system.gd`) — self-contained turn-based combat with initiative queue, grid movement, attack targeting, loot drops. Inner classes: `CombatUnit`, `LootChest`
 - `dialog_system` (`scripts/dialog_system.gd`) — state machine (READY → DIRECTION → DIALOG) for Ultima-style "press T then direction" NPC conversations
 - `npc_node` (`scripts/npc.gd`) — NPC scene node with sprite selection based on NPC data
+- `PartyMember` data (plain dictionary in `Party.members`) — companion stats, sprite, traits, and raw NPC data; spawned as controllable `CombatUnit`s by `CombatSystem`
 - `player_inventory` (`scripts/Inventory.gd`) — item dictionary + gold, with signals
 - `SpellbookUI` (`scripts/spellbook_ui.gd`) — M-key spellbook/ritual panel for field and combat
 - `Magic` (`scripts/magic_system.gd`) — spell data, circle access, ritual validation, cast results, field effects
@@ -60,9 +62,9 @@ test/             # Test scenes
 - GDScript style: `snake_case` for variables/functions, `PascalCase` for class names and exported node types
 - Tile IDs map to terrain types: 0=Ocean, 1=Water, 2=Shallow, 3=Swamp, 4=Grass, 5=Shrub, 6=Forest, 7=Hill, 8=Mountain (see `GameConstants.TILE_NAMES`)
 - Blocked movement, NPC-spawn, and light-blocking tiles live in `scripts/game_constants.gd`
-- NPC data keys are UPPERCASE (NAME, JOB, HEALTH, GOLD, DESCRIPTION, HOOK, SPRITE, CLEAN_NAME, LOCATION)
+- NPC data keys are UPPERCASE (NAME, JOB, HEALTH, GOLD, DESCRIPTION, HOOK, SPRITE, CLEAN_NAME, LOCATION); party flags add `JOINABLE`, `TRAITS`, and optional combat/reminder fields. See `docs/party-system.md`.
 - Magic: `data/spells.json` holds 45 Ultima V spells and their ordered rituals; reagents live in the `reagents` category of `data/items.json`. See `docs/magic-system.md`. Regenerate spells with `python3 tools/gen_spells.py`.
-- Dialog input: player types keywords; system matches against NPC data keys and synonym maps
+- Dialog input: player types keywords; system matches against NPC data keys and synonym maps. Joinable NPCs accept `JOIN`/`RECRUIT`/`FOLLOW`, and companions add `CHIME_INS` lines to responses.
 - Grid size is 32px throughout (`GameConstants.GRID_SIZE`)
 
 ## Build & Run
@@ -78,3 +80,4 @@ test/             # Test scenes
 - Fog of war uses a static singleton pattern for persistence across scene changes
 - The `dialog_system` consumes all input when in DIRECTION or DIALOG state
 - NPC sprites are selected by substring matching on the SPRITE field in NPC JSON data
+- Party HUD, party panel, and companion warning banners are CanvasLayer UI owned by the hero: P opens the party panel, R asks for a quest reminder, D dismisses the selected companion

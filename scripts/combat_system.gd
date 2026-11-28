@@ -23,6 +23,7 @@ var current_unit: CombatUnit = null
 var tilemap: TileMapLayer
 var cursor: Sprite2D
 var status_label: Label
+var party_warning_label: Label
 var initiative_panel: Panel
 var initiative_list: VBoxContainer
 var attack_cursor_position: Vector2i = Vector2i(0, 0)
@@ -61,6 +62,9 @@ func _ready():
 	var cam = get_parent().get_node_or_null("Camera2D")
 	if cam:
 		cam.make_current()
+	if Party.pending_combat_warning != "":
+		party_warning_label.text = Party.pending_combat_warning
+		Party.pending_combat_warning = ""
 	start_turn()
 
 static func load_enemy_db():
@@ -161,6 +165,17 @@ func setup_ui():
 	initiative_list.custom_minimum_size = Vector2(180, 250)
 	initiative_panel.add_child(initiative_list)
 
+	# Companions can call out dangers before the first turn begins.
+	party_warning_label = Label.new()
+	party_warning_label.position = Vector2(20, GRID_HEIGHT * GRID_SIZE + 44)
+	party_warning_label.custom_minimum_size = Vector2(GRID_WIDTH * GRID_SIZE - 40, 26)
+	party_warning_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
+	party_warning_label.add_theme_color_override("font_shadow_color", Color.BLACK)
+	party_warning_label.add_theme_constant_override("shadow_offset_x", 2)
+	party_warning_label.add_theme_constant_override("shadow_offset_y", 2)
+	party_warning_label.add_theme_font_size_override("font_size", 14)
+	add_child(party_warning_label)
+
 # --- Spawning ---
 
 func spawn_combat_units():
@@ -181,6 +196,39 @@ func spawn_combat_units():
 	hero_unit.position = Vector2(3 * GRID_SIZE, 5 * GRID_SIZE)
 	add_child(hero_unit)
 	player_units.append(hero_unit)
+
+	# Companions fight beside the hero and can be controlled on their turns.
+	var companion_positions := [
+		Vector2i(2, 4), Vector2i(2, 6), Vector2i(1, 5), Vector2i(1, 4)
+	]
+	var companion_index := 0
+	for member in Party.members:
+		if int(member.get("hp", 0)) <= 0:
+			continue
+		if companion_index >= companion_positions.size():
+			break
+		var pos: Vector2i = companion_positions[companion_index]
+		companion_index += 1
+		var pet := CombatUnit.new(
+			str(member.get("name", "Companion")),
+			true,
+			str(member.get("weapon", "sword")),
+			str(member.get("sprite_path", ""))
+		)
+		pet.is_hero = false
+		pet.party_id = str(member.get("id", ""))
+		pet.max_hp = maxi(1, int(member.get("max_hp", 20)))
+		pet.current_hp = clampi(int(member.get("hp", pet.max_hp)), 1, pet.max_hp)
+		pet.attack_power = maxi(1, int(member.get("attack", 5)))
+		pet.defense = maxi(0, int(member.get("defense", 2)))
+		pet.dex_modifier = int(member.get("dex", 0))
+		pet.hit_pct = int(member.get("hit", 70))
+		pet.dodge_pct = int(member.get("dodge", 5))
+		pet.attack_range = maxi(1, int(member.get("attack_range", 1)))
+		pet.grid_pos = pos
+		pet.position = Vector2(pos.x * GRID_SIZE, pos.y * GRID_SIZE)
+		add_child(pet)
+		player_units.append(pet)
 
 	# Enemies from encounter data or defaults
 	if encounter_enemies.is_empty():
@@ -263,6 +311,8 @@ func _defeat_enemy(enemy: CombatUnit) -> int:
 func _defeat_player_unit(unit: CombatUnit) -> void:
 	if not is_instance_valid(unit):
 		return
+	if unit.party_id != "":
+		Party.set_member_hp(unit.party_id, 0)
 	player_units.erase(unit)
 	unit.queue_free()
 	show_death_effect()
@@ -569,16 +619,18 @@ func _apply_combat_effect(effect: Dictionary, target_pos: Vector2i) -> String:
 					_defeat_enemy(enemy)
 			return "the word unmakes %s." % killed
 		"heal":
-			var hero := _hero_unit()
-			if hero == null:
+			# Companions can channel healing too; the caster is the natural
+			# recipient of a self/ally spell.
+			var recipient := current_unit if is_instance_valid(current_unit) else _hero_unit()
+			if recipient == null:
 				return "there is no one to heal."
-			hero.heal(power)
+			recipient.heal(power)
 			return "restores %d health." % power
 		"resurrect":
-			var hero2 := _hero_unit()
-			if hero2 == null:
+			var recipient2 := current_unit if is_instance_valid(current_unit) else _hero_unit()
+			if recipient2 == null:
 				return "the dead are beyond this rite."
-			hero2.heal(hero2.max_hp)
+			recipient2.heal(recipient2.max_hp)
 			return "restores the caster completely."
 		"cure":
 			current_unit.statuses.erase("poison")
@@ -847,10 +899,7 @@ func execute_enemy_ai():
 		else:
 			update_status("%s hits %s for %d!" % [current_unit.unit_name, nearest.unit_name, result.damage])
 			if nearest.current_hp <= 0:
-				show_death_effect()
-				player_units.erase(nearest)
-				nearest.queue_free()
-				check_defeat()
+				_defeat_player_unit(nearest)
 	else:
 		var dir = Vector2(nearest.grid_pos - current_unit.grid_pos).normalized()
 		var new_pos = current_unit.grid_pos + Vector2i(round(dir.x), round(dir.y))
@@ -878,6 +927,12 @@ func find_nearest_player(enemy: CombatUnit) -> CombatUnit:
 
 # --- Utility ---
 
+func _sync_party_hp() -> void:
+	for unit in player_units:
+		if is_instance_valid(unit) and unit.party_id != "":
+			Party.set_member_hp(unit.party_id, unit.current_hp)
+
+
 func is_position_occupied(pos: Vector2i) -> bool:
 	for unit in player_units + enemies:
 		if is_instance_valid(unit) and unit.grid_pos == pos and unit.current_hp > 0:
@@ -895,6 +950,8 @@ func check_victory():
 		var hero := _hero_unit()
 		if hero:
 			Global.stats.current_hp = hero.current_hp
+		_sync_party_hp()
+		Party.after_combat_victory()
 		# Check if there are loot chests to collect
 		var has_loot = false
 		for child in get_children():
@@ -982,6 +1039,8 @@ class CombatUnit extends Node2D:
 	var xp_value: int = 0
 	var sprite_path: String = ""
 	var is_hero: bool = false
+	# PartyManager member id for companions; empty for the hero and summons.
+	var party_id: String = ""
 	var pending_actions: int = 0
 	var statuses: Dictionary = {}
 
