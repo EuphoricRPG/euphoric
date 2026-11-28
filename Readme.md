@@ -41,7 +41,7 @@ Main (root)
 | Mode               | Scene/State          | Notes                      |
 | ------------------ | -------------------- | -------------------------- |
 | **Menu**           | MenuScreen           | Title, start/load game     |
-| **Overworld**      | TileMapScene         | Shows large world          |
+| **Overworld**      | TileMapScene         | Shows large world, wandering monster gumps |
 | **Village**        | TileMapScene         | Houses NPCs, shops         |
 | **Dungeon**        | TileMapScene         | Combat encounters, puzzles |
 | **Combat**         | TurnBasedCombatScene | Party vs enemies           |

@@ -35,7 +35,6 @@ test/             # Test scenes
 - `Party` (`scripts/party_manager.gd`) — companion roster, join flags, traits, field warnings, quest reminders, party save data
 - `Magic` (`scripts/magic_system.gd`) — Britannian spell circles, reagents, ordered ritual preparation, prepared charges, casting, persistence
 - `DialogManager` (`scripts/dialog_manager.gd`) — loads `res/npcs.json`, spawns NPCs in village scenes
-- `EncounterManager` (`scripts/EncounterManager.gd`) — zone-based random encounters from JSON
 - `Audio` (`scripts/audio_manager.gd`) — single music player + transient SFX players
 
 ### Core Classes
@@ -51,8 +50,9 @@ test/             # Test scenes
 - `Audio` (`scripts/audio_manager.gd`) — `play_music`, `resume_music`, `stop_music`, `play_sfx`
 - `FollowingCamera2D` (`scenes/FollowingCamera2D.gd`) — camera clamped to tilemap bounds
 - `FogOfWar` (`scenes/fog_of_war.gd`) — raycasting fog with persistent revealed tiles
-- `Teleporter` (`scripts/Teleporter.gd`) — scene transitions with destination node targeting
-- `EncounterManager` (`scripts/EncounterManager.gd`) — zone-based random encounters from JSON
+- `Teleporter` (`scripts/Teleporter.gd`) — scene transitions with destination node targeting; resets overworld encounters
+- `EncounterManager` (`scripts/EncounterManager.gd`) — scene-local overworld gump controller; loads `zones.json` and `enemies.json`, spawns visible monsters
+- `MonsterGump` (`scenes/overworld/monster_gump.gd`) — finite-lived monster sprite that wanders (neutral) or approaches the hero (evil)
 
 ### Map Generator
 - `scripts/map_generator.gd` — `@tool` EditorScript that procedurally generates a 256×256 island overworld using centroid-based height maps, saves to `res://map.tscn`
@@ -81,3 +81,4 @@ test/             # Test scenes
 - The `dialog_system` consumes all input when in DIRECTION or DIALOG state
 - NPC sprites are selected by substring matching on the SPRITE field in NPC JSON data
 - Party HUD, party panel, and companion warning banners are CanvasLayer UI owned by the hero: P opens the party panel, R asks for a quest reminder, D dismisses the selected companion
+- Overworld encounters are visible monster gumps spawned by the `MonsterGumps` node; neutral monsters wander, evil monsters approach, and leaving the overworld clears them. Alignment comes from `alignment` in `enemies.json` (falling back to `category`); see `test/monster_gumps_test.tscn`.
