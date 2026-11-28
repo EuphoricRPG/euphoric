@@ -1043,6 +1043,7 @@ class CombatUnit extends Node2D:
 	var attack_range: int = 1
 	var xp_value: int = 0
 	var sprite_path: String = ""
+	var body_sprite: AnimatedSprite2D = null
 	var is_hero: bool = false
 	# PartyManager member id for companions; empty for the hero and summons.
 	var party_id: String = ""
@@ -1058,21 +1059,29 @@ class CombatUnit extends Node2D:
 		sprite_path = p_sprite
 
 	func _ready():
-		var sprite = Sprite2D.new()
+		# Party sprites are horizontal strips of square frames: two frames at
+		# 64x32 and four at 128x32. Slice them so they alternate instead of
+		# rendering the whole strip as one squashed image.
+		var texture: Texture2D = null
 		if sprite_path != "" and ResourceLoader.exists(sprite_path):
-			sprite.texture = load(sprite_path)
-			# Standard sprites are 32x32 or 24x24, grid is 32. Scale to fit nicely.
-			var tex_size = sprite.texture.get_size()
-			if tex_size.x > 0 and tex_size.y > 0:
-				var scale_factor = 28.0 / max(tex_size.x, tex_size.y)
-				sprite.scale = Vector2(scale_factor, scale_factor)
-		else:
+			texture = load(sprite_path)
+		if texture == null:
 			var img = Image.create(24, 24, false, Image.FORMAT_RGB8)
 			img.fill(Color.BLUE if is_player else Color.RED)
-			sprite.texture = ImageTexture.create_from_image(img)
-		
-		sprite.position = Vector2(16, 16)
-		add_child(sprite)
+			texture = ImageTexture.create_from_image(img)
+
+		body_sprite = AnimatedSprite2D.new()
+		body_sprite.name = "Sprite"
+		body_sprite.sprite_frames = LocalAnimatedSprite.build_frames(texture)
+		body_sprite.centered = true
+		# Frame height is the square frame's size; grid is 32. Scale to fit nicely.
+		var frame_size := int(texture.get_height())
+		if frame_size > 0:
+			var scale_factor = 28.0 / frame_size
+			body_sprite.scale = Vector2(scale_factor, scale_factor)
+		body_sprite.position = Vector2(16, 16)
+		body_sprite.play()
+		add_child(body_sprite)
 
 		hp_bar = ColorRect.new()
 		hp_bar.size = Vector2(28, 4)
