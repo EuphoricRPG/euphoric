@@ -410,7 +410,9 @@ func _choose_reminder(member: Dictionary, scene_path: String, _tile_type: String
 	if "eldoria" in scene_path:
 		return "Lady Answyn holds Eldor Keep. If anyone can set us on a path, it is her."
 	if "maplegrove" in scene_path:
-		return "The druids of Maplegrove keep the old lore. Their counsel may be worth the detour."
+		if _flag_true(quest_flags.get("maplegrove_rite", false)):
+			return "The four stones are awake and the bramble gate stands open. The hidden grove is ours to search."
+		return "The druids of Maplegrove keep the old lore. Elder Rowan would know the rite of the four stones."
 	if "brightwatch" in scene_path:
 		return "Brightwatch guards more than books — someone there may know the next step."
 	if "dungeon" in scene_path:
