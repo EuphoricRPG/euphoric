@@ -340,6 +340,10 @@ func _on_party_banner_timeout():
 # Calls the move function with the appropriate input key
 # if any input map action is triggered
 func _unhandled_input(event):
+	# The overworld hero stays in the tree while combat runs; ignore movement
+	# input so it does not walk around behind the combat scene.
+	if in_combat:
+		return
 	if dialog_tree and dialog_tree.is_busy():
 		return
 	if spellbook_ui and spellbook_ui.is_open():
@@ -356,6 +360,8 @@ func _unhandled_input(event):
 
 # Called when the move timer times out
 func _on_move_timer_timeout():
+	if in_combat:
+		return
 	for action in inputs.keys():
 		if Input.is_action_pressed(action):
 			move(action)
@@ -917,6 +923,8 @@ func _on_spellbook_closed():
 # Updates the direction of the RayCast2D according to the input key
 # and moves one grid if no collision is detected
 func move(action):
+	if in_combat:
+		return
 	var destination = inputs[action] * grid_size
 	ray_cast_2d.target_position = destination
 	ray_cast_2d.force_raycast_update()
