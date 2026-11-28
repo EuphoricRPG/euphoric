@@ -112,6 +112,9 @@ defense, hit/dodge, weapon, and range, and participates in initiative like any
 other combatant. The hero is still the party's anchor: if the hero falls, the
 battle is lost.
 
+- Companion sprites are horizontal strips of square frames. Two-frame
+  (`64x32`) and four-frame (`128x32`) sheets are sliced and alternated as a
+  looping animation instead of being drawn as one flattened image.
 - HP is written back to `Party` when a companion falls and after victory.
 - Companions who fall are skipped in the next battle until revived.
 - Loot, XP, and the reward flow remain shared with the hero.

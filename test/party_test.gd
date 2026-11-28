@@ -110,6 +110,15 @@ func _run() -> void:
 	check(Party.has_member_from("valewind", rusk), "save round trip keeps Rusk")
 	check(Party.member_weapon(Party.members[0]) == "silver_sword", "save round trip keeps companion gear")
 
+	# Party sheets are horizontal strips of square frames, so a 64x32 sheet
+	# holds two frames and a 128x32 sheet holds four.
+	var ranger_frames: SpriteFrames = LocalAnimatedSprite.build_frames(load("res://res/sprites/ranger.png"))
+	check(ranger_frames.get_frame_count("default") == 2, "two-frame party sheet splits into two frames")
+	var ranger_frame_size: Vector2 = ranger_frames.get_frame_texture("default", 0).get_size()
+	check(ranger_frame_size == Vector2(32, 32), "party sprite frames are square")
+	var mage_frames: SpriteFrames = LocalAnimatedSprite.build_frames(load("res://res/sprites/mage.png"))
+	check(mage_frames.get_frame_count("default") == 4, "four-frame party sheet splits into four frames")
+
 	# Combat spawns one unit per living companion plus the hero.
 	var combat_scene = load("res://scenes/combat.tscn")
 	check(combat_scene != null, "combat scene loads")
@@ -122,10 +131,25 @@ func _run() -> void:
 		if combat:
 			check(combat.player_units.size() == 4, "combat spawns hero and three companions")
 			var party_units := 0
+			var rusk_frames := 0
+			var jorin_frames := 0
 			for unit in combat.player_units:
-				if str(unit.party_id) != "":
-					party_units += 1
+				if str(unit.party_id) == "":
+					continue
+				party_units += 1
+				var animated := unit.get_node_or_null("Sprite") as AnimatedSprite2D
+				check(animated != null, "companion renders an animated sprite")
+				if animated == null:
+					continue
+				check(animated.is_playing(), "companion sprite animation plays")
+				var frame_count := animated.sprite_frames.get_frame_count("default")
+				if str(unit.unit_name) == "Rusk":
+					rusk_frames = frame_count
+				elif str(unit.unit_name) == "Brother Jorin":
+					jorin_frames = frame_count
 			check(party_units == 3, "companions are tagged with party ids")
+			check(rusk_frames == 2, "Rusk alternates his two ranger frames")
+			check(jorin_frames == 4, "Brother Jorin alternates his four mage frames")
 		combat_root.queue_free()
 		await get_tree().process_frame
 
