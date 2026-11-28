@@ -99,6 +99,21 @@
 			"GENDER": "Male",
 			"AGE": 14,
 			"KNIGHT": "They say knights of Castle Moonfel train by moonlight.",
+			"JOINABLE": true,
+			"TRAITS": ["quest_reminder"],
+			"WEAPON": "short_sword",
+			"HP": 22,
+			"ATTACK": 5,
+			"DEFENSE": 1,
+			"DEX": 8,
+			"HIT": 68,
+			"DODGE": 6,
+			"JOIN_TEXT": "Thom grins and snatches up his wooden sword. \"I'm ready! I'll help us keep to the right road.\"",
+			"CHIME_INS": {
+				"QUEST": "Every quest has a next step. We should write it down and ask the villagers.",
+				"NEXT": "One step at a time: find work, learn the roads, then follow the rumors.",
+				"DRAGON": "If there are dragons about, we'll need more than wooden swords."
+			},
 			"CLEAN_NAME": "Thom",
 			"SPRITE": "child"
 		},
@@ -123,6 +138,23 @@
 			"GENDER": "Male",
 			"AGE": 61,
 			"HOOK": "Whispers say Brightwatch guards more than books.",
+			"JOINABLE": true,
+			"TRAITS": ["healer", "lore"],
+			"WEAPON": "staff",
+			"HP": 26,
+			"ATTACK": 4,
+			"DEFENSE": 2,
+			"DEX": 6,
+			"HIT": 70,
+			"DODGE": 5,
+			"JOIN_TEXT": "Brother Jorin closes the shrine door. \"The spirits ask me to walk with you. I will tend your wounds.\"",
+			"LORE": "The old histories say the gods walked this isle before the first kings.",
+			"CHIME_INS": {
+				"MAGIC": "Magic is a river. Without ritual and reverence it floods its banks.",
+				"GODS": "The old gods left signs in the land. We would do well to remember them.",
+				"ORIGIN": "The Isle of Origin is named for the first landing of the gods. Old stones remember.",
+				"BRIGHTWATCH": "Brightwatch keeps more than books. Some knowledge is kept for a reason."
+			},
 			"CLEAN_NAME": "Brother Jorin",
 			"SPRITE": "mage"
 		},
@@ -157,6 +189,25 @@
 			"GENDER": "Male",
 			"AGE": 34,
 			"HOOK": "I’ve heard bandits lurk along the road to Elderia.",
+			"JOINABLE": true,
+			"TRAITS": ["dragon_sense", "scout"],
+			"WEAPON": "bow",
+			"HP": 34,
+			"ATTACK": 8,
+			"DEFENSE": 3,
+			"DEX": 12,
+			"HIT": 78,
+			"DODGE": 8,
+			"JOIN_TEXT": "Rusk shoulders his axe and bow. \"The high paths are dangerous. I'll watch the skies for you.\"",
+			"WARNINGS": {
+				"mountains": "Rusk shades his eyes. \"Wing-shadows on the peaks — dragons hunt the high ground.\"",
+				"dungeons": "Rusk tests the air. \"Something large has been roosting here. Stay sharp.\"",
+				"dragon": "Rusk's voice drops. \"Dragon-sign. I would know those marks anywhere.\""
+			},
+			"CHIME_INS": {
+				"DRAGON": "I have seen a dragon's shadow on the mountains. They do not forget a trespass.",
+				"BANDIT": "Bandits on the Eldoria road, most likely. We should travel armed."
+			},
 			"CLEAN_NAME": "Rusk",
 			"SPRITE": "ranger"
 		},

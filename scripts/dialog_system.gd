@@ -15,6 +15,9 @@ var dialog_text_label: RichTextLabel
 var input_field: LineEdit
 var response_buttons: VBoxContainer
 var current_npc:npc_node = null
+# NPC node that joined the party during this conversation; removed when the
+# dialog closes so they visibly leave the village with the player.
+var recruited_npc: Node2D = null
 
 # State machine variables
 var dialog_state: DialogState = DialogState.READY
@@ -107,19 +110,13 @@ func create_dialog_ui():
 
 func is_dialog_active() -> bool:
 	return dialog_panel and dialog_panel.visible 
-	
-func _unhandled_input(event: InputEvent) -> void:
-	match dialog_state:
-		DialogState.READY:
-			_handle_ready_state(event)
-		DialogState.DIRECTION:
-			_handle_direction_state(event)
-		DialogState.DIALOG:
-			_handle_dialog_state(event)
-	
 
-# Main input handler - called by hero
-func handle_input(event):
+# True while the dialog state machine owns input (DIRECTION or DIALOG).
+func is_busy() -> bool:
+	return dialog_state != DialogState.READY
+
+func _unhandled_input(event: InputEvent) -> void:
+	var was_ready := dialog_state == DialogState.READY
 	match dialog_state:
 		DialogState.READY:
 			_handle_ready_state(event)
@@ -127,6 +124,9 @@ func handle_input(event):
 			_handle_direction_state(event)
 		DialogState.DIALOG:
 			_handle_dialog_state(event)
+	# Consume the T press and every event handled by DIRECTION/DIALOG.
+	if not was_ready or event.is_action_pressed("ui_talk"):
+		get_viewport().set_input_as_handled()
 
 # READY State: Check for T key to start talking
 func _handle_ready_state(event):
@@ -300,20 +300,35 @@ func open_dialog(npc: npc_node):
 		dialog_panel.queue_free()
 		dialog_panel = null
 	create_dialog_ui()
-	
-	
-	
+
 	var npc_data = npc.npc_info
 	npc_name_label.text = get_npc_name(npc_data)
-	dialog_text_label.text = "[color=cyan]%s approaches...[/color]\n\n%s" % [get_npc_name(npc_data), npc_data.get("DESCRIPTION", "A mysterious figure.")]
-	
+	var intro := "[color=cyan]%s approaches...[/color]\n\n%s" % [
+		get_npc_name(npc_data), npc_data.get("DESCRIPTION", "A mysterious figure.")
+	]
+	# Companions may recognise something before the conversation begins.
+	for chime in Party.get_intro_chime(npc_data):
+		intro += "\n[color=cyan]%s: %s[/color]" % [str(chime.get("name", "Companion")), str(chime.get("text", ""))]
+	# Make the recruit hint discoverable without a separate menu.
+	if Party.can_join(npc_data, get_npc_source(npc)):
+		intro += "\n\n[color=yellow](%s could join your party — ask them to JOIN.)[/color]" % get_npc_name(npc_data)
+	dialog_text_label.text = intro
+
 	input_field.text = ""
 	input_field.grab_focus()
 	input_field.keep_editing_on_text_submit=true
 	input_field.edit()
 
+func get_npc_source(npc: Node) -> String:
+	if not is_instance_valid(npc):
+		return ""
+	return str(npc.get_meta("village", ""))
+
 func close_dialog():
 	current_npc = null
+	if is_instance_valid(recruited_npc):
+		recruited_npc.queue_free()
+	recruited_npc = null
 	dialog_panel.queue_free()
 	# Transition back to READY state
 	transition_to_ready_state()
@@ -336,9 +351,9 @@ func get_npc_name(npc_data: Dictionary) -> String:
 	if "I am " in npc_name:
 		npc_name = npc_name.replace("I am ", "")
 	elif "My name's " in npc_name:
-		name = name.replace("My name's ", "")
+		npc_name = npc_name.replace("My name's ", "")
 	elif "Call me " in npc_name:
-		name = name.replace("Call me ", "")
+		npc_name = npc_name.replace("Call me ", "")
 	elif "They call me " in npc_name:
 		npc_name = npc_name.replace("They call me ", "")
 	
@@ -351,32 +366,69 @@ func _on_quick_question(question: String):
 	_on_text_submitted(question)
 
 func _on_text_submitted(text: String):
-	if text.is_empty() or not current_npc:
+	var cleaned := text.strip_edges()
+	if cleaned.is_empty() or not current_npc:
 		close_dialog()
 		dialog_finished.emit("")
 		return ""
-	
-	var npc_data = current_npc.npc_info
-	var response = get_npc_response(npc_data, text.to_upper().strip_edges())
-	
-	# Update dialog text
-	var question_color = "yellow"
-	var response_color = "white"
-	if text.to_upper() in ["FAREWELL", "BYE"]:
+
+	var upper := cleaned.to_upper()
+	if upper in ["FAREWELL", "BYE"]:
 		close_dialog()
 		dialog_finished.emit("")
 		return ""
-	dialog_text_label.text += "\n\n[color=%s]You: %s[/color]\n[color=%s]%s: %s[/color]" % [
-		question_color, text,
-		response_color, get_npc_name(npc_data), response
+
+	var npc_data: Dictionary = current_npc.npc_info
+	var response := ""
+	var joined := false
+	var join_request := _is_join_request(upper)
+	if join_request and Party.is_joinable(npc_data):
+		var result: Dictionary = Party.join_npc(npc_data, get_npc_source(current_npc))
+		response = str(result.get("message", ""))
+		if bool(result.get("ok", false)):
+			joined = true
+			recruited_npc = current_npc
+	else:
+		response = str(get_npc_response(npc_data, upper))
+
+	dialog_text_label.text += "\n\n[color=yellow]You: %s[/color]\n[color=white]%s: %s[/color]" % [
+		cleaned, get_npc_name(npc_data), response
 	]
-	
+	if joined:
+		dialog_text_label.text += "\n[color=green](%s joined the party. Press P for the party panel.)[/color]" % get_npc_name(npc_data)
+	elif not join_request:
+		_append_party_chimes(cleaned, npc_data)
+
 	# Scroll to bottom
 	dialog_text_label.scroll_to_line(dialog_text_label.get_line_count())
-	
+
 	# Clear input
 	input_field.text = ""
 	input_field.grab_focus()
+
+
+func _is_join_request(upper: String) -> bool:
+	return (
+		"JOIN" in upper
+		or "RECRUIT" in upper
+		or "FOLLOW" in upper
+		or "ACCOMPANY" in upper
+		or "TRAVEL WITH" in upper
+		or "COME WITH" in upper
+	)
+
+
+func _append_party_chimes(question: String, npc_data: Dictionary) -> void:
+	var scene_path := ""
+	if get_tree() and get_tree().current_scene:
+		scene_path = get_tree().current_scene.scene_file_path
+	for chime in Party.get_dialog_chime_ins(question, npc_data, scene_path):
+		var text := str(chime.get("text", ""))
+		if text == "":
+			continue
+		dialog_text_label.text += "\n[color=cyan]%s: %s[/color]" % [
+			str(chime.get("name", "Companion")), text
+		]
 
 func get_npc_response(npc_data: Dictionary, question: String) -> String:
 	# Direct key matches

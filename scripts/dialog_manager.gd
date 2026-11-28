@@ -54,7 +54,12 @@ func spawn_village_npcs(village_name: String, parent: Node) -> void:
 	var offset_y: int = int(float(num_y) / 2)
 	
 	for npc_info in npc_data[village_name]:
+		# A companion who has already joined should not be standing around in
+		# the village when the player returns.
+		if Party.has_member_from(village_name, npc_info):
+			continue
 		var npc = npc_node.new(npc_info)
+		npc.set_meta("village", village_name)
 		var target_tile := Vector2i.ZERO
 		var valid := false
 		
