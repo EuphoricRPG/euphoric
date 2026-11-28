@@ -1,0 +1,42 @@
+{
+  "eldoria_armory": {
+    "name": "Halric's Forge",
+    "keeper": "Halric",
+    "greeting": "Steel for the road, and a fair price for anything you no longer need.",
+    "sell_rate": 0.5,
+    "can_sell": true,
+    "stock": [
+      "cloth_armour",
+      "leather_armour",
+      "ring_mail",
+      "scale_mail",
+      "chain_mail",
+      "plate_mail",
+      "leather_helm",
+      "chain_coif",
+      "iron_helm",
+      "spiked_helm",
+      "small_shield",
+      "large_shield",
+      "spiked_shield",
+      "magic_shield"
+    ]
+  },
+  "eldoria_reagents": {
+    "name": "Maela's Reagents",
+    "keeper": "Maela",
+    "greeting": "Roots, ash, pearl, and silk. Every reagent a working spell demands.",
+    "sell_rate": 0.5,
+    "can_sell": false,
+    "stock": [
+      "garlic",
+      "ginseng",
+      "sulfurous_ash",
+      "spider_silk",
+      "blood_moss",
+      "nightshade",
+      "black_pearl",
+      "mandrake_root"
+    ]
+  }
+}

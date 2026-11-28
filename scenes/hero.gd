@@ -41,7 +41,9 @@ func get_tilemap() -> TileMapLayer:
 
 
 @onready var dialog_tree: dialog_system = dialog_system.new()
+const SHOP_UI_SCRIPT = preload("res://scripts/shop_ui.gd")
 var spellbook_ui: SpellbookUI = null
+var shop_ui = null
 
 # --- Party UI ---
 var party_canvas: CanvasLayer = null
@@ -64,6 +66,9 @@ func _ready():
 	spellbook_ui = SpellbookUI.new()
 	spellbook_ui.closed.connect(_on_spellbook_closed)
 	add_child(spellbook_ui)
+	shop_ui = SHOP_UI_SCRIPT.new()
+	shop_ui.closed.connect(_on_shop_closed)
+	add_child(shop_ui)
 	setup_party_ui()
 	
 	# Restore saved position if loading a save
@@ -348,6 +353,8 @@ func _unhandled_input(event):
 		return
 	if spellbook_ui and spellbook_ui.is_open():
 		return
+	if shop_ui and shop_ui.is_open():
+		return
 	if inventory_panel:
 		return
 	if party_panel and party_panel.visible:
@@ -361,6 +368,8 @@ func _unhandled_input(event):
 # Called when the move timer times out
 func _on_move_timer_timeout():
 	if in_combat:
+		return
+	if shop_ui and shop_ui.is_open():
 		return
 	for action in inputs.keys():
 		if Input.is_action_pressed(action):
@@ -403,6 +412,8 @@ func open_inventory():
 	if dialog_tree and dialog_tree.is_busy():
 		return
 	if spellbook_ui and spellbook_ui.is_open():
+		return
+	if shop_ui and shop_ui.is_open():
 		return
 	if party_panel and party_panel.visible:
 		close_party_panel()
@@ -879,6 +890,8 @@ func _input(event):
 
 	if spellbook_ui and spellbook_ui.is_open():
 		return
+	if shop_ui and shop_ui.is_open():
+		return
 	if party_panel and party_panel.visible:
 		handle_party_input(event)
 		get_viewport().set_input_as_handled()
@@ -920,10 +933,29 @@ func _on_spellbook_closed():
 	if dialog_tree:
 		dialog_tree.set_process_unhandled_input(true)
 
+func open_shop(shop_id: String, mode: String = "buy"):
+	if in_combat or shop_ui == null or not Shops.has_shop(shop_id):
+		return
+	if inventory_panel:
+		close_inventory()
+	if party_panel:
+		close_party_panel()
+	if spellbook_ui and spellbook_ui.is_open():
+		spellbook_ui.close()
+	if dialog_tree:
+		dialog_tree.set_process_unhandled_input(false)
+	shop_ui.open(shop_id, mode)
+
+func _on_shop_closed():
+	if dialog_tree:
+		dialog_tree.set_process_unhandled_input(true)
+
 # Updates the direction of the RayCast2D according to the input key
 # and moves one grid if no collision is detected
 func move(action):
 	if in_combat:
+		return
+	if shop_ui and shop_ui.is_open():
 		return
 	var destination = inputs[action] * grid_size
 	ray_cast_2d.target_position = destination
@@ -1009,6 +1041,8 @@ func start_combat_encounter(enemy_list: Array[String]):
 	stored_overworld_scene = get_tree().current_scene
 	if spellbook_ui and spellbook_ui.is_open():
 		spellbook_ui.close()
+	if shop_ui and shop_ui.is_open():
+		shop_ui.close()
 	if party_panel:
 		party_panel.visible = false
 	if inventory_panel:

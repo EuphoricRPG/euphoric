@@ -24,6 +24,7 @@ config/windows_native_icon="res://euphoric.ico"
 [autoload]
 
 Global="*res://scripts/global.gd"
+Shops="*res://scripts/shop_system.gd"
 Party="*res://scripts/party_manager.gd"
 Magic="*res://scripts/magic_system.gd"
 DialogManager="*res://scripts/dialog_manager.gd"

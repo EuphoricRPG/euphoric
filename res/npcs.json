@@ -238,6 +238,24 @@
 	],
 	"Eldoria": [
 		{
+			"NAME": "I am Maela.",
+			"JOB": "I gather and sell the eight reagents of the Art.",
+			"HEALTH": "Steady hands and a sharp nose.",
+			"GOLD": "Enough to keep the shelves stocked.",
+			"DESCRIPTION": "A brisk woman in a herb-stained apron, surrounded by jars of roots, ash, powdered pearl, and silk.",
+			"GENDER": "Female",
+			"AGE": 34,
+			"HOOK": "The mandrake roots come from Maplegrove's black soil, and the druids do not part with them cheaply.",
+			"CLEAN_NAME": "Maela",
+			"SPRITE": "merchant",
+			"SHOP": "eldoria_reagents",
+			"WARES": "Garlic, ginseng, sulfurous ash, spider silk, blood moss, nightshade, black pearl, and mandrake root. Every working spell begins at my counter.",
+			"location": {
+				"x": 16,
+				"y": 25
+			}
+		},
+		{
 			"NAME": "I am Captain Rynn.",
 			"JOB": "I command the harbor watch.",
 			"HEALTH": "Sturdy as an old mast.",
@@ -305,14 +323,21 @@
 		},
 		{
 			"NAME": "I am Halric.",
-			"JOB": "I forge anchors and chains.",
+			"JOB": "I forge anchors, chains, and honest armour.",
 			"HEALTH": "Strong as iron.",
-			"GOLD": "Decent coin from shipwrights.",
+			"GOLD": "Decent coin from shipwrights and soldiers alike.",
 			"DESCRIPTION": "A muscular blacksmith with soot-streaked skin and a booming laugh.",
 			"GENDER": "Male",
 			"AGE": 50,
 			"HOOK": "Blackwater’s mines ship ore through here, but some goes missing.",
-			"CLEAN_NAME": "Halric"
+			"CLEAN_NAME": "Halric",
+			"SPRITE": "merchant",
+			"SHOP": "eldoria_armory",
+			"WARES": "Mail, plate, helms, and shields. I also buy good steel and gear that has seen honest use.",
+			"location": {
+				"x": 5,
+				"y": 26
+			}
 		},
 		{
 			"NAME": "They call me Mira.",
