@@ -245,7 +245,7 @@ func attempt_talk_in_direction(direction: Vector2):
 		transition_to_ready_state()
 		return
 	
-	var grid_size = hero_node.grid_size if hero_node.has_method("get") else 32
+	var grid_size = GameConstants.GRID_SIZE
 	var target_pos = hero_node.global_position + (direction * grid_size)
 	
 	# Check for NPC at target position
@@ -267,7 +267,7 @@ func find_npc_at_position(world_pos: Vector2) -> Node2D:
 	if not village_node:
 		return null
 	
-	var grid_size = hero_node.grid_size if hero_node.has_method("get") else 32
+	var grid_size = GameConstants.GRID_SIZE
 	
 	# Check all children of village for NPCs
 	for child in village_node.get_children():
@@ -312,6 +312,8 @@ func open_dialog(npc: npc_node):
 	# Make the recruit hint discoverable without a separate menu.
 	if Party.can_join(npc_data, get_npc_source(npc)):
 		intro += "\n\n[color=yellow](%s could join your party — ask them to JOIN.)[/color]" % get_npc_name(npc_data)
+	if str(npc_data.get("SHOP", "")) != "":
+		intro += "\n\n[color=yellow](Type SHOP to trade, BUY to browse their wares, or SELL to offer your pack.)[/color]"
 	dialog_text_label.text = intro
 
 	input_field.text = ""
@@ -379,6 +381,15 @@ func _on_text_submitted(text: String):
 		return ""
 
 	var npc_data: Dictionary = current_npc.npc_info
+	var shop_id := str(npc_data.get("SHOP", ""))
+	if shop_id != "" and _is_shop_request(upper):
+		var shop_mode := "sell" if "SELL" in upper else "buy"
+		close_dialog()
+		dialog_finished.emit("")
+		if is_instance_valid(hero_node):
+			hero_node.call_deferred("open_shop", shop_id, shop_mode)
+		return ""
+
 	var response := ""
 	var joined := false
 	var join_request := _is_join_request(upper)
@@ -417,6 +428,21 @@ func _is_join_request(upper: String) -> bool:
 		or "COME WITH" in upper
 	)
 
+func _is_shop_request(upper: String) -> bool:
+	return (
+		"SHOP" in upper
+		or "STORE" in upper
+		or "TRADE" in upper
+		or "BUY" in upper
+		or "SELL" in upper
+		or "BROWSE" in upper
+		or "WARES" in upper
+		or "STOCK" in upper
+		or "ARMORY" in upper
+		or "ARMOURY" in upper
+		or "REAGENT" in upper
+	)
+
 
 func _append_party_chimes(question: String, npc_data: Dictionary) -> void:
 	var scene_path := ""
@@ -432,7 +458,7 @@ func _append_party_chimes(question: String, npc_data: Dictionary) -> void:
 
 func get_npc_response(npc_data: Dictionary, question: String) -> String:
 	# Direct key matches
-	var block_list = ['OPEN', 'LOCATION', 'CLEAN_NAME', 'AGE', 'SPRITE']
+	var block_list = ['OPEN', 'LOCATION', 'CLEAN_NAME', 'AGE', 'SPRITE', 'SHOP']
 	if npc_data.has(question) and question not in block_list:
 		return npc_data[question]
 	question = question.to_upper()
@@ -455,8 +481,12 @@ func get_npc_response(npc_data: Dictionary, question: String) -> String:
 		"SECRET": npc_data.get("HOOK", "I know nothing of interest.")
 	}
 			
-	if npc_data.has(question) and "OPEN" in question or "UNLOCK" in question or "KEY" in question:
-		var key_name = "Key-"+npc_data.get('CLEAN_NAME')
+	var asks_for_key := "OPEN" in question or "UNLOCK" in question or "KEY" in question
+	if asks_for_key and npc_data.has("OPEN"):
+		var clean_name: String = npc_data.get("CLEAN_NAME", "")
+		if clean_name.is_empty():
+			return "I have nothing to open."
+		var key_name = "Key-" + clean_name
 		if Global.inventory.has_item(key_name):
 			return "I already gave you the key"
 		Global.inventory.add_item(key_name)
@@ -464,6 +494,9 @@ func get_npc_response(npc_data: Dictionary, question: String) -> String:
 		
 	if not block_list.has(question) and responses.has(question):
 		return responses[question]
+
+	if _is_shop_request(question):
+		return "I have no wares to trade."
 	
 	# Location-based responses
 	if "VILLAGE" in question or "TOWN" in question or "CITY" in question:

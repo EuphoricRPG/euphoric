@@ -9,7 +9,7 @@ Euphoric is an Ultima IV-inspired 2D RPG built in **Godot 4.6** using **GDScript
 - Engine: Godot 4.6 (Mobile renderer)
 - Language: GDScript
 - Art: 32x32 pixel sprites (Ultima IV-style tileset in `res/u4graphics-master/`)
-- Data: JSON files in `data/` for items, enemies, zones, and spells; `res/npcs.json` for NPC definitions
+- Data: JSON files in `data/` for items, enemies, zones, spells, and shops; `res/npcs.json` for NPC definitions
 - CI: GitHub Actions (`barichello/godot-ci:4.6` container) builds for Windows, Linux, macOS, Android on release
 
 ## Project Structure
@@ -35,6 +35,7 @@ test/             # Test scenes
 - `Party` (`scripts/party_manager.gd`) — companion roster, join flags, traits, field warnings, quest reminders, party save data
 - `Magic` (`scripts/magic_system.gd`) — Britannian spell circles, reagents, ordered ritual preparation, prepared charges, casting, persistence
 - `DialogManager` (`scripts/dialog_manager.gd`) — loads `res/npcs.json`, spawns NPCs in village scenes
+- `Shops` (`scripts/shop_system.gd`) — loads `data/shops.json`, buys/sells stock against the shared bag and gold
 - `Audio` (`scripts/audio_manager.gd`) — single music player + transient SFX players
 
 ### Core Classes
@@ -45,6 +46,7 @@ test/             # Test scenes
 - `PartyMember` data (plain dictionary in `Party.members`) — companion stats, sprite, traits, and raw NPC data; spawned as controllable `CombatUnit`s by `CombatSystem`
 - `player_inventory` (`scripts/Inventory.gd`) — item dictionary + gold, with signals
 - `SpellbookUI` (`scripts/spellbook_ui.gd`) — M-key spellbook/ritual panel for field and combat
+- `ShopUI` (`scripts/shop_ui.gd`) — keyboard buy/sell window opened from shopkeeper dialog
 - `Magic` (`scripts/magic_system.gd`) — spell data, circle access, ritual validation, cast results, field effects
 - `GameConstants` (`scripts/game_constants.gd`) — grid size, blocked/spawn/light tiles, equipment slots
 - `Audio` (`scripts/audio_manager.gd`) — `play_music`, `resume_music`, `stop_music`, `play_sfx`
@@ -65,6 +67,7 @@ test/             # Test scenes
 - NPC data keys are UPPERCASE (NAME, JOB, HEALTH, GOLD, DESCRIPTION, HOOK, SPRITE, CLEAN_NAME, LOCATION); party flags add `JOINABLE`, `TRAITS`, and optional combat/reminder fields. See `docs/party-system.md`.
 - Magic: `data/spells.json` holds 45 Ultima V spells and their ordered rituals; reagents live in the `reagents` category of `data/items.json`. See `docs/magic-system.md`. Regenerate spells with `python3 tools/gen_spells.py`.
 - Dialog input: player types keywords; system matches against NPC data keys and synonym maps. Joinable NPCs accept `JOIN`/`RECRUIT`/`FOLLOW`, and companions add `CHIME_INS` lines to responses.
+- Shops: `data/shops.json` holds stock ids, sell rates, and whether a shop buys gear. NPCs with a `SHOP` field open the shop from dialog. See `docs/shop-system.md`.
 - Grid size is 32px throughout (`GameConstants.GRID_SIZE`)
 
 ## Build & Run
