@@ -1,0 +1,1210 @@
+{
+  "version": 1,
+  "source": "Ultima V spell list (Britannian magic); ritual ordering added by Euphoric.",
+  "circle_names": {
+    "1": "First Circle \u2014 The Apprentice's Knot",
+    "2": "Second Circle \u2014 The Journeyman's Seal",
+    "3": "Third Circle \u2014 The Adept's Pyre",
+    "4": "Fourth Circle \u2014 The Warden's Ring",
+    "5": "Fifth Circle \u2014 The Master's Hand",
+    "6": "Sixth Circle \u2014 The Magus's Eye",
+    "7": "Seventh Circle \u2014 The Archmage's Crown",
+    "8": "Eighth Circle \u2014 The Word Unspoken"
+  },
+  "ritual_steps": {
+    "focus": {
+      "label": "Center yourself in silence",
+      "kind": "focus"
+    },
+    "chant": {
+      "label": "Speak the words of power",
+      "kind": "chant"
+    },
+    "seal": {
+      "label": "Seal the mixture in its vial",
+      "kind": "seal"
+    }
+  },
+  "reagent_actions": {
+    "black_pearl": {
+      "action": "grind",
+      "verb": "Grind",
+      "target": "the black pearl into fine powder"
+    },
+    "blood_moss": {
+      "action": "steep",
+      "verb": "Steep",
+      "target": "the blood moss in spring water"
+    },
+    "garlic": {
+      "action": "crush",
+      "verb": "Crush",
+      "target": "the garlic into a sharp paste"
+    },
+    "ginseng": {
+      "action": "boil",
+      "verb": "Boil",
+      "target": "the ginseng forty times over"
+    },
+    "mandrake_root": {
+      "action": "shave",
+      "verb": "Shave",
+      "target": "the dried mandrake root"
+    },
+    "nightshade": {
+      "action": "bruise",
+      "verb": "Bruise",
+      "target": "the nightshade caps"
+    },
+    "spider_silk": {
+      "action": "bind",
+      "verb": "Bind",
+      "target": "the mixture with spider silk"
+    },
+    "sulfurous_ash": {
+      "action": "ignite",
+      "verb": "Ignite",
+      "target": "the sulfurous ash"
+    }
+  },
+  "spells": {
+    "an_nox": {
+      "name": "An Nox",
+      "circle": 1,
+      "words": "An Nox",
+      "reagents": [
+        "ginseng",
+        "garlic"
+      ],
+      "effect": {
+        "type": "cure",
+        "target": "self"
+      },
+      "field": true,
+      "combat": true,
+      "description": "Draws poison from the blood and closes the wound it left behind.",
+      "ritual": [
+        "boil:ginseng",
+        "crush:garlic",
+        "chant",
+        "seal"
+      ]
+    },
+    "an_zu": {
+      "name": "An Zu",
+      "circle": 1,
+      "words": "An Zu",
+      "reagents": [
+        "ginseng",
+        "garlic"
+      ],
+      "effect": {
+        "type": "awaken",
+        "target": "self"
+      },
+      "field": true,
+      "combat": true,
+      "description": "Wakes a sleeper and shakes off enchantment that clouds the mind.",
+      "ritual": [
+        "crush:garlic",
+        "boil:ginseng",
+        "chant",
+        "seal"
+      ]
+    },
+    "grav_por": {
+      "name": "Grav Por",
+      "circle": 1,
+      "words": "Grav Por",
+      "reagents": [
+        "sulfurous_ash",
+        "black_pearl"
+      ],
+      "effect": {
+        "type": "damage",
+        "target": "enemy",
+        "power": 8,
+        "range": 4
+      },
+      "field": false,
+      "combat": true,
+      "description": "A bolt of concussive force. The first lesson every battle-mage learns.",
+      "ritual": [
+        "grind:black_pearl",
+        "ignite:sulfurous_ash",
+        "chant",
+        "seal"
+      ]
+    },
+    "in_lor": {
+      "name": "In Lor",
+      "circle": 1,
+      "words": "In Lor",
+      "reagents": [
+        "sulfurous_ash"
+      ],
+      "effect": {
+        "type": "light",
+        "target": "self",
+        "power": 8
+      },
+      "field": true,
+      "combat": false,
+      "description": "Kindles a clean light, revealing the land around the caster.",
+      "ritual": [
+        "ignite:sulfurous_ash",
+        "chant",
+        "seal"
+      ]
+    },
+    "mani": {
+      "name": "Mani",
+      "circle": 1,
+      "words": "Mani",
+      "reagents": [
+        "ginseng",
+        "spider_silk"
+      ],
+      "effect": {
+        "type": "heal",
+        "target": "self",
+        "power": 12
+      },
+      "field": true,
+      "combat": true,
+      "description": "A simple healing rite. The body remembers wholeness when reminded.",
+      "ritual": [
+        "boil:ginseng",
+        "bind:spider_silk",
+        "chant",
+        "seal"
+      ]
+    },
+    "an_sanct": {
+      "name": "An Sanct",
+      "circle": 2,
+      "words": "An Sanct",
+      "reagents": [
+        "sulfurous_ash",
+        "blood_moss"
+      ],
+      "effect": {
+        "type": "unlock",
+        "target": "self"
+      },
+      "field": true,
+      "combat": false,
+      "description": "Looses a mundane lock or a sealed latch. The ritual is quiet; the click is not.",
+      "ritual": [
+        "steep:blood_moss",
+        "ignite:sulfurous_ash",
+        "chant",
+        "seal"
+      ]
+    },
+    "an_xen_corp": {
+      "name": "An Xen Corp",
+      "circle": 2,
+      "words": "An Xen Corp",
+      "reagents": [
+        "garlic",
+        "sulfurous_ash"
+      ],
+      "effect": {
+        "type": "turn_undead",
+        "target": "all_enemies",
+        "power": 12
+      },
+      "field": false,
+      "combat": true,
+      "description": "Names the dead and denies them. Restless corpses recoil from the words.",
+      "ritual": [
+        "crush:garlic",
+        "ignite:sulfurous_ash",
+        "chant",
+        "seal"
+      ]
+    },
+    "in_wis": {
+      "name": "In Wis",
+      "circle": 2,
+      "words": "In Wis",
+      "reagents": [
+        "nightshade"
+      ],
+      "effect": {
+        "type": "locate",
+        "target": "self",
+        "power": 14
+      },
+      "field": true,
+      "combat": false,
+      "description": "Turns the caster's senses outward. Landmarks and paths surface in the mind.",
+      "ritual": [
+        "bruise:nightshade",
+        "chant",
+        "seal"
+      ]
+    },
+    "kal_xen": {
+      "name": "Kal Xen",
+      "circle": 2,
+      "words": "Kal Xen",
+      "reagents": [
+        "spider_silk",
+        "mandrake_root"
+      ],
+      "effect": {
+        "type": "summon",
+        "target": "self",
+        "summon": "wolf",
+        "turns": 5
+      },
+      "field": false,
+      "combat": true,
+      "description": "Calls a beast of the wild to fight beside the mage. It does not stay long.",
+      "ritual": [
+        "shave:mandrake_root",
+        "bind:spider_silk",
+        "chant",
+        "seal"
+      ]
+    },
+    "rel_hur": {
+      "name": "Rel Hur",
+      "circle": 2,
+      "words": "Rel Hur",
+      "reagents": [
+        "sulfurous_ash",
+        "blood_moss"
+      ],
+      "effect": {
+        "type": "wind",
+        "target": "self"
+      },
+      "field": true,
+      "combat": false,
+      "description": "Commands a favouring wind. Sailors pay dearly for this rite.",
+      "ritual": [
+        "ignite:sulfurous_ash",
+        "steep:blood_moss",
+        "chant",
+        "seal"
+      ]
+    },
+    "in_flam_grav": {
+      "name": "In Flam Grav",
+      "circle": 3,
+      "words": "In Flam Grav",
+      "reagents": [
+        "black_pearl",
+        "sulfurous_ash",
+        "spider_silk"
+      ],
+      "effect": {
+        "type": "damage",
+        "target": "enemy",
+        "power": 10,
+        "range": 4,
+        "radius": 1,
+        "element": "fire"
+      },
+      "field": false,
+      "combat": true,
+      "description": "Raises a roaring wall of flame around a chosen point.",
+      "ritual": [
+        "grind:black_pearl",
+        "ignite:sulfurous_ash",
+        "bind:spider_silk",
+        "chant",
+        "seal"
+      ]
+    },
+    "in_nox_grav": {
+      "name": "In Nox Grav",
+      "circle": 3,
+      "words": "In Nox Grav",
+      "reagents": [
+        "nightshade",
+        "spider_silk",
+        "black_pearl"
+      ],
+      "effect": {
+        "type": "damage",
+        "target": "enemy",
+        "power": 8,
+        "range": 4,
+        "radius": 1,
+        "poison": 3
+      },
+      "field": false,
+      "combat": true,
+      "description": "Raises a wall of green vapour that clings and burns.",
+      "ritual": [
+        "bruise:nightshade",
+        "bind:spider_silk",
+        "grind:black_pearl",
+        "chant",
+        "seal"
+      ]
+    },
+    "in_por": {
+      "name": "In Por",
+      "circle": 3,
+      "words": "In Por",
+      "reagents": [
+        "spider_silk",
+        "blood_moss"
+      ],
+      "effect": {
+        "type": "blink",
+        "target": "self",
+        "range": 6
+      },
+      "field": false,
+      "combat": true,
+      "description": "Steps sideways through the world. The door was never locked for you.",
+      "ritual": [
+        "bind:spider_silk",
+        "steep:blood_moss",
+        "chant",
+        "seal"
+      ]
+    },
+    "in_zu_grav": {
+      "name": "In Zu Grav",
+      "circle": 3,
+      "words": "In Zu Grav",
+      "reagents": [
+        "garlic",
+        "spider_silk",
+        "black_pearl"
+      ],
+      "effect": {
+        "type": "sleep",
+        "target": "enemy",
+        "range": 4,
+        "radius": 1,
+        "turns": 3
+      },
+      "field": false,
+      "combat": true,
+      "description": "A field of clinging drowsiness. Those within it forget why they stood.",
+      "ritual": [
+        "crush:garlic",
+        "bind:spider_silk",
+        "grind:black_pearl",
+        "chant",
+        "seal"
+      ]
+    },
+    "vas_flam": {
+      "name": "Vas Flam",
+      "circle": 3,
+      "words": "Vas Flam",
+      "reagents": [
+        "sulfurous_ash",
+        "black_pearl"
+      ],
+      "effect": {
+        "type": "damage",
+        "target": "enemy",
+        "power": 18,
+        "range": 5,
+        "radius": 1,
+        "element": "fire"
+      },
+      "field": false,
+      "combat": true,
+      "description": "A proper fireball, the size of a cart wheel and twice as hungry.",
+      "ritual": [
+        "grind:black_pearl",
+        "ignite:sulfurous_ash",
+        "chant",
+        "seal"
+      ]
+    },
+    "vas_lor": {
+      "name": "Vas Lor",
+      "circle": 3,
+      "words": "Vas Lor",
+      "reagents": [
+        "sulfurous_ash",
+        "mandrake_root"
+      ],
+      "effect": {
+        "type": "light",
+        "target": "self",
+        "power": 18
+      },
+      "field": true,
+      "combat": false,
+      "description": "A great light, bright enough to shame the noon sun.",
+      "ritual": [
+        "ignite:sulfurous_ash",
+        "shave:mandrake_root",
+        "chant",
+        "seal"
+      ]
+    },
+    "an_grav": {
+      "name": "An Grav",
+      "circle": 4,
+      "words": "An Grav",
+      "reagents": [
+        "black_pearl",
+        "sulfurous_ash"
+      ],
+      "effect": {
+        "type": "dispel_field",
+        "target": "self"
+      },
+      "field": true,
+      "combat": false,
+      "description": "Unmakes a standing magical field. What was held open is simply gone.",
+      "ritual": [
+        "focus",
+        "grind:black_pearl",
+        "ignite:sulfurous_ash",
+        "chant",
+        "seal"
+      ]
+    },
+    "des_por": {
+      "name": "Des Por",
+      "circle": 4,
+      "words": "Des Por",
+      "reagents": [
+        "blood_moss",
+        "spider_silk"
+      ],
+      "effect": {
+        "type": "descend",
+        "target": "self"
+      },
+      "field": true,
+      "combat": false,
+      "description": "Opens the way downward. The caster arrives at the next depth of the dungeon.",
+      "ritual": [
+        "focus",
+        "steep:blood_moss",
+        "bind:spider_silk",
+        "chant",
+        "seal"
+      ]
+    },
+    "in_sanct": {
+      "name": "In Sanct",
+      "circle": 4,
+      "words": "In Sanct",
+      "reagents": [
+        "sulfurous_ash",
+        "garlic",
+        "ginseng"
+      ],
+      "effect": {
+        "type": "protection",
+        "target": "self",
+        "power": 5,
+        "turns": 3
+      },
+      "field": false,
+      "combat": true,
+      "description": "A shield of ordered words. Blows slow as they cross it.",
+      "ritual": [
+        "focus",
+        "crush:garlic",
+        "boil:ginseng",
+        "ignite:sulfurous_ash",
+        "chant",
+        "seal"
+      ]
+    },
+    "in_sanct_grav": {
+      "name": "In Sanct Grav",
+      "circle": 4,
+      "words": "In Sanct Grav",
+      "reagents": [
+        "mandrake_root",
+        "spider_silk",
+        "black_pearl"
+      ],
+      "effect": {
+        "type": "protection",
+        "target": "all_allies",
+        "power": 3,
+        "turns": 3
+      },
+      "field": false,
+      "combat": true,
+      "description": "The protection rite widened into a dome over every ally in sight.",
+      "ritual": [
+        "focus",
+        "shave:mandrake_root",
+        "bind:spider_silk",
+        "grind:black_pearl",
+        "chant",
+        "seal"
+      ]
+    },
+    "uus_por": {
+      "name": "Uus Por",
+      "circle": 4,
+      "words": "Uus Por",
+      "reagents": [
+        "blood_moss",
+        "spider_silk"
+      ],
+      "effect": {
+        "type": "ascend",
+        "target": "self"
+      },
+      "field": true,
+      "combat": false,
+      "description": "Opens the way upward. The caster climbs toward the surface.",
+      "ritual": [
+        "focus",
+        "steep:blood_moss",
+        "bind:spider_silk",
+        "chant",
+        "seal"
+      ]
+    },
+    "wis_quas": {
+      "name": "Wis Quas",
+      "circle": 4,
+      "words": "Wis Quas",
+      "reagents": [
+        "spider_silk",
+        "nightshade"
+      ],
+      "effect": {
+        "type": "reveal",
+        "target": "self",
+        "power": 22
+      },
+      "field": true,
+      "combat": false,
+      "description": "Reveals hidden things: false walls, concealed doors, and unseen watchers.",
+      "ritual": [
+        "focus",
+        "bind:spider_silk",
+        "bruise:nightshade",
+        "chant",
+        "seal"
+      ]
+    },
+    "an_ex_por": {
+      "name": "An Ex Por",
+      "circle": 5,
+      "words": "An Ex Por",
+      "reagents": [
+        "sulfurous_ash",
+        "blood_moss",
+        "garlic"
+      ],
+      "effect": {
+        "type": "lock",
+        "target": "self"
+      },
+      "field": true,
+      "combat": false,
+      "description": "Binds a door or chest shut with a word. Only another mage may open it.",
+      "ritual": [
+        "focus",
+        "steep:blood_moss",
+        "crush:garlic",
+        "ignite:sulfurous_ash",
+        "chant",
+        "seal"
+      ]
+    },
+    "in_bry": {
+      "name": "In Bry",
+      "circle": 5,
+      "words": "In Bry",
+      "reagents": [
+        "blood_moss",
+        "spider_silk",
+        "sulfurous_ash"
+      ],
+      "effect": {
+        "type": "damage",
+        "target": "enemy",
+        "power": 8,
+        "range": 4,
+        "radius": 2,
+        "poison": 2
+      },
+      "field": false,
+      "combat": true,
+      "description": "A crawling swarm of biting insects. Armour is little help against hunger.",
+      "ritual": [
+        "focus",
+        "bind:spider_silk",
+        "steep:blood_moss",
+        "ignite:sulfurous_ash",
+        "chant",
+        "seal"
+      ]
+    },
+    "in_ex_por": {
+      "name": "In Ex Por",
+      "circle": 5,
+      "words": "In Ex Por",
+      "reagents": [
+        "sulfurous_ash",
+        "blood_moss"
+      ],
+      "effect": {
+        "type": "unlock",
+        "target": "self"
+      },
+      "field": true,
+      "combat": false,
+      "description": "Opens what magic or mundane craft has closed.",
+      "ritual": [
+        "focus",
+        "steep:blood_moss",
+        "ignite:sulfurous_ash",
+        "chant",
+        "seal"
+      ]
+    },
+    "in_zu": {
+      "name": "In Zu",
+      "circle": 5,
+      "words": "In Zu",
+      "reagents": [
+        "garlic",
+        "nightshade",
+        "spider_silk"
+      ],
+      "effect": {
+        "type": "sleep",
+        "target": "enemy",
+        "range": 5,
+        "turns": 3
+      },
+      "field": false,
+      "combat": true,
+      "description": "A single, irresistible command to sleep.",
+      "ritual": [
+        "focus",
+        "crush:garlic",
+        "bruise:nightshade",
+        "bind:spider_silk",
+        "chant",
+        "seal"
+      ]
+    },
+    "rel_tym": {
+      "name": "Rel Tym",
+      "circle": 5,
+      "words": "Rel Tym",
+      "reagents": [
+        "sulfurous_ash",
+        "mandrake_root",
+        "blood_moss"
+      ],
+      "effect": {
+        "type": "haste",
+        "target": "self",
+        "turns": 2
+      },
+      "field": false,
+      "combat": true,
+      "description": "Stretches a moment until the caster may act twice within it.",
+      "ritual": [
+        "focus",
+        "shave:mandrake_root",
+        "steep:blood_moss",
+        "ignite:sulfurous_ash",
+        "chant",
+        "seal"
+      ]
+    },
+    "vas_mani": {
+      "name": "Vas Mani",
+      "circle": 5,
+      "words": "Vas Mani",
+      "reagents": [
+        "ginseng",
+        "sulfurous_ash",
+        "mandrake_root"
+      ],
+      "effect": {
+        "type": "heal",
+        "target": "self",
+        "power": 30
+      },
+      "field": true,
+      "combat": true,
+      "description": "The great healing. Bone knits, blood returns, and the caster pays for it.",
+      "ritual": [
+        "focus",
+        "boil:ginseng",
+        "shave:mandrake_root",
+        "ignite:sulfurous_ash",
+        "chant",
+        "seal"
+      ]
+    },
+    "an_xen_ex": {
+      "name": "An Xen Ex",
+      "circle": 6,
+      "words": "An Xen Ex",
+      "reagents": [
+        "black_pearl",
+        "nightshade",
+        "spider_silk"
+      ],
+      "effect": {
+        "type": "charm",
+        "target": "enemy",
+        "range": 4,
+        "turns": 3
+      },
+      "field": false,
+      "combat": true,
+      "description": "Bends a hostile will toward friendship. It does not last, but it is useful.",
+      "ritual": [
+        "focus",
+        "grind:black_pearl",
+        "bruise:nightshade",
+        "bind:spider_silk",
+        "chant",
+        "seal"
+      ]
+    },
+    "in_an": {
+      "name": "In An",
+      "circle": 6,
+      "words": "In An",
+      "reagents": [
+        "garlic",
+        "mandrake_root",
+        "sulfurous_ash"
+      ],
+      "effect": {
+        "type": "negate",
+        "target": "all_enemies"
+      },
+      "field": false,
+      "combat": true,
+      "description": "Names every enchantment in the field and cancels it.",
+      "ritual": [
+        "focus",
+        "crush:garlic",
+        "shave:mandrake_root",
+        "ignite:sulfurous_ash",
+        "chant",
+        "seal"
+      ]
+    },
+    "in_vas_por_ylem": {
+      "name": "In Vas Por Ylem",
+      "circle": 6,
+      "words": "In Vas Por Ylem",
+      "reagents": [
+        "blood_moss",
+        "sulfurous_ash",
+        "mandrake_root"
+      ],
+      "effect": {
+        "type": "damage",
+        "target": "all_enemies",
+        "power": 15,
+        "element": "earth"
+      },
+      "field": false,
+      "combat": true,
+      "description": "A tremor that walks through the ground and through everything standing on it.",
+      "ritual": [
+        "focus",
+        "steep:blood_moss",
+        "shave:mandrake_root",
+        "ignite:sulfurous_ash",
+        "chant",
+        "seal"
+      ]
+    },
+    "quas_an_wis": {
+      "name": "Quas An Wis",
+      "circle": 6,
+      "words": "Quas An Wis",
+      "reagents": [
+        "mandrake_root",
+        "nightshade"
+      ],
+      "effect": {
+        "type": "confuse",
+        "target": "enemy",
+        "range": 4,
+        "turns": 2
+      },
+      "field": false,
+      "combat": true,
+      "description": "Scrambles the senses until friend and foe are indistinguishable.",
+      "ritual": [
+        "focus",
+        "bruise:nightshade",
+        "shave:mandrake_root",
+        "chant",
+        "seal"
+      ]
+    },
+    "wis_an_ylem": {
+      "name": "Wis An Ylem",
+      "circle": 6,
+      "words": "Wis An Ylem",
+      "reagents": [
+        "mandrake_root",
+        "sulfurous_ash"
+      ],
+      "effect": {
+        "type": "reveal",
+        "target": "self",
+        "power": 40
+      },
+      "field": true,
+      "combat": false,
+      "description": "An x-ray of the living world. Stone becomes a rumour; hidden things become plain.",
+      "ritual": [
+        "focus",
+        "ignite:sulfurous_ash",
+        "shave:mandrake_root",
+        "chant",
+        "seal"
+      ]
+    },
+    "in_nox_hur": {
+      "name": "In Nox Hur",
+      "circle": 7,
+      "words": "In Nox Hur",
+      "reagents": [
+        "nightshade",
+        "sulfurous_ash",
+        "blood_moss"
+      ],
+      "effect": {
+        "type": "damage",
+        "target": "all_enemies",
+        "power": 12,
+        "poison": 4,
+        "element": "poison"
+      },
+      "field": false,
+      "combat": true,
+      "description": "A poison wind that finds every mouth and every wound.",
+      "ritual": [
+        "focus",
+        "bruise:nightshade",
+        "steep:blood_moss",
+        "ignite:sulfurous_ash",
+        "chant",
+        "seal"
+      ]
+    },
+    "in_quas_corp": {
+      "name": "In Quas Corp",
+      "circle": 7,
+      "words": "In Quas Corp",
+      "reagents": [
+        "nightshade",
+        "mandrake_root",
+        "garlic"
+      ],
+      "effect": {
+        "type": "fear",
+        "target": "all_enemies",
+        "turns": 3
+      },
+      "field": false,
+      "combat": true,
+      "description": "Shows every enemy the shape of their own death. Most do not wish to look.",
+      "ritual": [
+        "focus",
+        "bruise:nightshade",
+        "crush:garlic",
+        "shave:mandrake_root",
+        "chant",
+        "seal"
+      ]
+    },
+    "in_quas_wis": {
+      "name": "In Quas Wis",
+      "circle": 7,
+      "words": "In Quas Wis",
+      "reagents": [
+        "nightshade",
+        "mandrake_root"
+      ],
+      "effect": {
+        "type": "reveal",
+        "target": "self",
+        "power": 64
+      },
+      "field": true,
+      "combat": false,
+      "description": "The peer spell. The caster sees across valleys, walls, and years.",
+      "ritual": [
+        "focus",
+        "shave:mandrake_root",
+        "bruise:nightshade",
+        "chant",
+        "seal"
+      ]
+    },
+    "in_quas_xen": {
+      "name": "In Quas Xen",
+      "circle": 7,
+      "words": "In Quas Xen",
+      "reagents": [
+        "sulfurous_ash",
+        "spider_silk",
+        "blood_moss",
+        "ginseng",
+        "nightshade",
+        "mandrake_root"
+      ],
+      "effect": {
+        "type": "summon",
+        "target": "self",
+        "summon": "clone",
+        "turns": 6
+      },
+      "field": false,
+      "combat": true,
+      "description": "Copies the caster in light and will. The double is brief, but it is loyal.",
+      "ritual": [
+        "focus",
+        "ignite:sulfurous_ash",
+        "bind:spider_silk",
+        "steep:blood_moss",
+        "boil:ginseng",
+        "bruise:nightshade",
+        "shave:mandrake_root",
+        "chant",
+        "seal"
+      ]
+    },
+    "sanct_lor": {
+      "name": "Sanct Lor",
+      "circle": 7,
+      "words": "Sanct Lor",
+      "reagents": [
+        "mandrake_root",
+        "nightshade",
+        "blood_moss"
+      ],
+      "effect": {
+        "type": "invisibility",
+        "target": "self",
+        "turns": 3
+      },
+      "field": false,
+      "combat": true,
+      "description": "A mantle of not-being-seen. It does not hide the mess the caster leaves.",
+      "ritual": [
+        "focus",
+        "shave:mandrake_root",
+        "steep:blood_moss",
+        "bruise:nightshade",
+        "chant",
+        "seal"
+      ]
+    },
+    "xen_corp": {
+      "name": "Xen Corp",
+      "circle": 7,
+      "words": "Xen Corp",
+      "reagents": [
+        "black_pearl",
+        "nightshade"
+      ],
+      "effect": {
+        "type": "kill",
+        "target": "enemy",
+        "power": 40,
+        "range": 4
+      },
+      "field": false,
+      "combat": true,
+      "description": "The killing word. Spoken plainly, it unmakes a living thing.",
+      "ritual": [
+        "focus",
+        "grind:black_pearl",
+        "bruise:nightshade",
+        "chant",
+        "seal"
+      ]
+    },
+    "an_tym": {
+      "name": "An Tym",
+      "circle": 8,
+      "words": "An Tym",
+      "reagents": [
+        "mandrake_root",
+        "garlic",
+        "blood_moss"
+      ],
+      "effect": {
+        "type": "time_stop",
+        "target": "self",
+        "turns": 2
+      },
+      "field": false,
+      "combat": true,
+      "description": "Stops the world for a handful of heartbeats. The caster alone keeps moving.",
+      "ritual": [
+        "focus",
+        "shave:mandrake_root",
+        "crush:garlic",
+        "steep:blood_moss",
+        "chant",
+        "seal"
+      ]
+    },
+    "in_flam_hur": {
+      "name": "In Flam Hur",
+      "circle": 8,
+      "words": "In Flam Hur",
+      "reagents": [
+        "sulfurous_ash",
+        "blood_moss",
+        "mandrake_root"
+      ],
+      "effect": {
+        "type": "damage",
+        "target": "all_enemies",
+        "power": 20,
+        "element": "fire"
+      },
+      "field": false,
+      "combat": true,
+      "description": "A wind of fire that crosses the whole field and leaves only ash.",
+      "ritual": [
+        "focus",
+        "ignite:sulfurous_ash",
+        "steep:blood_moss",
+        "shave:mandrake_root",
+        "chant",
+        "seal"
+      ]
+    },
+    "in_mani_corp": {
+      "name": "In Mani Corp",
+      "circle": 8,
+      "words": "In Mani Corp",
+      "reagents": [
+        "garlic",
+        "ginseng",
+        "spider_silk",
+        "sulfurous_ash",
+        "blood_moss",
+        "mandrake_root"
+      ],
+      "effect": {
+        "type": "resurrect",
+        "target": "self",
+        "power": 50
+      },
+      "field": true,
+      "combat": true,
+      "description": "The resurrection rite. It calls a soul back and rebuilds the house it left.",
+      "ritual": [
+        "focus",
+        "crush:garlic",
+        "boil:ginseng",
+        "bind:spider_silk",
+        "ignite:sulfurous_ash",
+        "steep:blood_moss",
+        "shave:mandrake_root",
+        "chant",
+        "seal"
+      ]
+    },
+    "in_vas_grav_corp": {
+      "name": "In Vas Grav Corp",
+      "circle": 8,
+      "words": "In Vas Grav Corp",
+      "reagents": [
+        "mandrake_root",
+        "nightshade",
+        "sulfurous_ash"
+      ],
+      "effect": {
+        "type": "damage",
+        "target": "all_enemies",
+        "power": 25,
+        "element": "energy"
+      },
+      "field": false,
+      "combat": true,
+      "description": "A cone of raw energy. There is no defence in the world that quite fits it.",
+      "ritual": [
+        "focus",
+        "shave:mandrake_root",
+        "ignite:sulfurous_ash",
+        "bruise:nightshade",
+        "chant",
+        "seal"
+      ]
+    },
+    "kal_xen_corp": {
+      "name": "Kal Xen Corp",
+      "circle": 8,
+      "words": "Kal Xen Corp",
+      "reagents": [
+        "mandrake_root",
+        "garlic",
+        "blood_moss",
+        "spider_silk"
+      ],
+      "effect": {
+        "type": "summon",
+        "target": "self",
+        "summon": "u4_daemon",
+        "turns": 5
+      },
+      "field": false,
+      "combat": true,
+      "description": "Summons a daemon and binds it, briefly, to the caster's will.",
+      "ritual": [
+        "focus",
+        "shave:mandrake_root",
+        "steep:blood_moss",
+        "crush:garlic",
+        "bind:spider_silk",
+        "chant",
+        "seal"
+      ]
+    },
+    "vas_rel_por": {
+      "name": "Vas Rel Por",
+      "circle": 8,
+      "words": "Vas Rel Por",
+      "reagents": [
+        "sulfurous_ash",
+        "black_pearl",
+        "mandrake_root"
+      ],
+      "effect": {
+        "type": "gate",
+        "target": "self"
+      },
+      "field": true,
+      "combat": false,
+      "description": "Opens a gate to a remembered place. Every gate has a price.",
+      "ritual": [
+        "focus",
+        "grind:black_pearl",
+        "ignite:sulfurous_ash",
+        "shave:mandrake_root",
+        "chant",
+        "seal"
+      ]
+    }
+  }
+}

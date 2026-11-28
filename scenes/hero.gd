@@ -21,11 +21,10 @@ const tile_sounds = {
 	"7": tile_sounds_inner['slow'],
 }
 
-# Stores the grid size, which is 16 (same as one tile)
-var grid_size = 32
+# Grid size matches one tile; see GameConstants.
+var grid_size: int = GameConstants.GRID_SIZE
 var is_moving = false
 var move_timer = null
-var blocked_tiles = []
 var has_moved = false
 signal moved
 
@@ -41,14 +40,10 @@ func get_tilemap() -> TileMapLayer:
 	return tilemap
 
 
-@onready var dialog_tree: Node= dialog_system.new()
+@onready var dialog_tree: dialog_system = dialog_system.new()
+var spellbook_ui: SpellbookUI = null
 
 func _ready():
-	blocked_tiles = ["0", "1", "2", "8", "20", "19", "18", "25"]
-	# Add numbers from 27 to 60
-	for i in range(27, 61):
-		blocked_tiles.append(str(i))
-	
 	move_timer = Timer.new()
 	move_timer.wait_time = 0.25  # Time between each step
 	move_timer.connect("timeout", _on_move_timer_timeout)
@@ -56,6 +51,9 @@ func _ready():
 	
 	camera.target=self
 	setup_dialog_system()
+	spellbook_ui = SpellbookUI.new()
+	spellbook_ui.closed.connect(_on_spellbook_closed)
+	add_child(spellbook_ui)
 	
 	# Restore saved position if loading a save
 	if Global.pending_hero_pos != Vector2.ZERO:
@@ -74,7 +72,9 @@ func setup_dialog_system():
 # Calls the move function with the appropriate input key
 # if any input map action is triggered
 func _unhandled_input(event):
-	if dialog_tree and dialog_tree.is_dialog_active():
+	if dialog_tree and dialog_tree.is_busy():
+		return
+	if spellbook_ui and spellbook_ui.is_open():
 		return
 	if inventory_panel:
 		return
@@ -186,7 +186,7 @@ func build_inventory_panel():
 			_add_label(vbox, "%s%s x%d" % [prefix, display, count], 12, color)
 
 	# Footer
-	_add_label(vbox, "↑↓ select  Enter=equip  I/ESC=close", 10, Color.GRAY)
+	_add_label(vbox, "↑↓ select  Enter=equip  I/ESC=close  M=spellbook", 10, Color.GRAY)
 
 	get_parent().add_child(inventory_panel)
 
@@ -246,21 +246,33 @@ func close_inventory():
 		inventory_panel.queue_free()
 		inventory_panel = null
 
-# Optional: Stop moving when the key is released
+# Save hotkey, panel/combat triggers, and held-movement cleanup.
 func _input(event):
-	# Ctrl+S to save anywhere
+	if in_combat:
+		return
+
+	# Ctrl+S to save anywhere outside combat
 	if event is InputEventKey and event.pressed and event.keycode == KEY_S and event.ctrl_pressed:
 		var scene_path = get_tree().current_scene.scene_file_path
 		Global.save_game(scene_path, global_position)
 		get_viewport().set_input_as_handled()
 		return
 
-	if in_combat:
+	# Clear held movement even when a dialog or panel is taking input,
+	# otherwise is_moving can stay stuck after the panel closes.
+	if event.is_action_released("move_right") or event.is_action_released("move_left") or event.is_action_released("move_up") or event.is_action_released("move_down"):
+		is_moving = false
+		move_timer.stop()
+
+	if spellbook_ui and spellbook_ui.is_open():
 		return
 	if inventory_panel and inventory_panel.visible:
 		handle_inventory_input(event)
 		return
-	if dialog_tree and dialog_tree.is_dialog_active():
+	if dialog_tree and dialog_tree.is_busy():
+		return
+	if event.is_action_pressed("ui_spellbook"):
+		open_spellbook()
 		return
 	
 	# Test combat trigger - press 'C' key
@@ -270,9 +282,19 @@ func _input(event):
 	if event.is_action_pressed("ui_inventory"):
 		open_inventory()
 		return
-	if event.is_action_released("move_right") or event.is_action_released("move_left") or event.is_action_released("move_up") or event.is_action_released("move_down"):
-		is_moving = false
-		move_timer.stop()  # Stop
+
+func open_spellbook():
+	if inventory_panel:
+		close_inventory()
+	if dialog_tree:
+		dialog_tree.set_process_unhandled_input(false)
+	if spellbook_ui:
+		spellbook_ui.open("field")
+
+func _on_spellbook_closed():
+	if dialog_tree:
+		dialog_tree.set_process_unhandled_input(true)
+
 # Updates the direction of the RayCast2D according to the input key
 # and moves one grid if no collision is detected
 func move(action):
@@ -301,7 +323,7 @@ func get_current_tile_type() -> String:
 	var tm = get_tilemap()
 	if not tm:
 		return ""
-	var target_cell = tm.local_to_map(position)
+	var target_cell = tm.local_to_map(tm.to_local(global_position))
 	return str(tm.get_cell_source_id(target_cell))
 
 # Function to play the step sound based on the current tile type
@@ -320,9 +342,7 @@ func can_move_to(world_pos: Vector2) -> bool:
 	if is_npc_at_position(world_pos):
 		return false
 	var tile_id = tm.get_cell_source_id(target_cell)
-	if str(tile_id) in tile_sounds:
-		return true
-	return str(tile_id) not in blocked_tiles
+	return not GameConstants.is_blocked(tile_id)
 
 # Check if there's an NPC at the given world position
 func is_npc_at_position(world_pos: Vector2) -> bool:
@@ -342,11 +362,9 @@ func is_npc_at_position(world_pos: Vector2) -> bool:
 				return true
 	
 	return false
-# Add this to your hero.gd file - near the _input function
 
 var in_combat: bool = false
 var stored_overworld_scene: Node = null
-var stored_music_player: AudioStreamPlayer = null
 
 func start_combat_encounter(enemy_list: Array[String]):
 	if in_combat:
@@ -356,11 +374,15 @@ func start_combat_encounter(enemy_list: Array[String]):
 	move_timer.stop()
 
 	stored_overworld_scene = get_tree().current_scene
-	stop_overworld_music(stored_overworld_scene)
+	if spellbook_ui and spellbook_ui.is_open():
+		spellbook_ui.close()
+	Audio.stop_music()
+	dialog_tree.set_process_unhandled_input(false)
 
 	var combat_scene = load("res://scenes/combat.tscn")
 	if not combat_scene:
 		in_combat = false
+		dialog_tree.set_process_unhandled_input(true)
 		return
 	var combat_instance = combat_scene.instantiate()
 
@@ -378,25 +400,6 @@ func trigger_combat():
 	# Manual combat trigger (A key) — default encounter
 	start_combat_encounter(["goblin", "goblin"])
 
-func stop_overworld_music(scene: Node):
-	"""Find and stop any AudioStreamPlayer in the overworld scene"""
-	if not scene:
-		return
-	
-	# Check for AudioStreamPlayer as direct child
-	for child in scene.get_children():
-		if child is AudioStreamPlayer:
-			stored_music_player = child
-			child.stop()
-			return
-		# Also check TileMapLayer children (where music often is)
-		if child is TileMapLayer or child is Node2D:
-			for subchild in child.get_children():
-				if subchild is AudioStreamPlayer:
-					stored_music_player = subchild
-					subchild.stop()
-					return
-
 func _on_combat_ended(victory: bool):
 	in_combat = false
 	var combat_scene = get_tree().current_scene
@@ -404,15 +407,16 @@ func _on_combat_ended(victory: bool):
 	if victory and stored_overworld_scene:
 		stored_overworld_scene.visible = true
 		get_tree().current_scene = stored_overworld_scene
-		if stored_music_player and is_instance_valid(stored_music_player):
-			stored_music_player.play()
+		dialog_tree.set_process_unhandled_input(true)
+		Audio.resume_music()
 		camera.make_current()
 	elif not victory:
 		# Defeat: return to menu
+		Audio.stop_music()
+		Global.reset_session()
 		if stored_overworld_scene:
 			stored_overworld_scene.queue_free()
 		stored_overworld_scene = null
-		stored_music_player = null
 		if combat_scene:
 			combat_scene.queue_free()
 		get_tree().change_scene_to_file("res://scenes/menu/menu.tscn")
@@ -420,4 +424,3 @@ func _on_combat_ended(victory: bool):
 
 	if combat_scene:
 		combat_scene.queue_free()
-	stored_music_player = null

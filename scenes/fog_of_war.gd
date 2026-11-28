@@ -4,7 +4,7 @@
 extends Node2D
 class_name FogOfWar
 
-const TILE_SIZE = 32
+const TILE_SIZE = GameConstants.TILE_SIZE
 const SIGHT_RANGE = 8
 # How many tiles beyond sight range to render fog (covers viewport)
 const FOG_PADDING = 14
@@ -12,23 +12,6 @@ const FOG_RADIUS = SIGHT_RANGE + FOG_PADDING
 
 const DITHER_LEVELS = 8
 const REMEMBERED_LEVEL = 1
-
-# Tiles that block light rays
-var light_blocking_tiles: Dictionary = {
-	6: true,    # Forest
-	8: true,    # Mountain
-	19: true,   # Stone wall
-	20: true,   # Door (locked)
-	25: true,   # White solid (wall)
-	59: true,   # Blank (wall)
-	60: true,   # Brick wall
-	61: true,   # Secret passage
-}
-
-# Emissive tiles: tile_source_id -> { "range": int, "strength": float }
-var emissive_tiles: Dictionary = {
-	28: { "range": 5, "strength": 0.8 },  # Spit (campfire)
-}
 
 # Time of day: 0.0 = noon (no fog), 1.0 = midnight (full falloff)
 @export var time_falloff: float = 0.0
@@ -209,8 +192,8 @@ func update_lighting(hero_grid_pos: Vector2i):
 	# Emissive tiles (only check tiles in our window)
 	for gp in fog_sprites:
 		var tile_id = tilemap.get_cell_source_id(gp)
-		if emissive_tiles.has(tile_id):
-			var info = emissive_tiles[tile_id]
+		if GameConstants.EMISSIVE_TILES.has(tile_id):
+			var info = GameConstants.EMISSIVE_TILES[tile_id]
 			cast_light_from(gp, info.get("range", 4), info.get("strength", 0.6), visible_map, brightness_map)
 
 	# Apply to sprites
@@ -272,8 +255,32 @@ func cast_light_from(origin: Vector2i, max_range: int, strength: float, visible_
 				brightness_map[gp] = brightness
 
 			var tile_id = tilemap.get_cell_source_id(gp)
-			if light_blocking_tiles.has(tile_id):
+			if tile_id in GameConstants.LIGHT_BLOCKING_TILES:
 				break
+
+# --- Spell support ---
+
+# Permanently uncovers a square around the hero. Used by Light, Locate,
+# Reveal, X-Ray, and Peer.
+func reveal_around_hero(radius: int) -> void:
+	if not is_instance_valid(hero) or not is_instance_valid(tilemap):
+		return
+	var center := tilemap.local_to_map(tilemap.to_local(hero.global_position))
+	for y in range(center.y - radius, center.y + radius + 1):
+		for x in range(center.x - radius, center.x + radius + 1):
+			var gp := Vector2i(x, y)
+			if gp.x < map_min.x or gp.x > map_max.x or gp.y < map_min.y or gp.y > map_max.y:
+				continue
+			revealed_tiles[gp] = true
+	rebuild_fog_window()
+
+func reveal_all() -> void:
+	if not is_instance_valid(tilemap):
+		return
+	for y in range(map_min.y, map_max.y + 1):
+		for x in range(map_min.x, map_max.x + 1):
+			revealed_tiles[Vector2i(x, y)] = true
+	rebuild_fog_window()
 
 # --- Scene transition support ---
 

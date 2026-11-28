@@ -48,6 +48,7 @@ func save_game(scene_path: String, hero_pos: Vector2):
 		"inventory": inventory.items.duplicate(),
 		"equipped": inventory.equipped.duplicate(),
 		"gold": inventory.gold,
+		"magic": Magic.to_dict(),
 	}
 	var file = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	file.store_var(data)
@@ -69,9 +70,26 @@ func apply_save(data: Dictionary):
 		return
 	stats.from_dict(data.get("stats", {}))
 	inventory.items = data.get("inventory", {})
-	inventory.equipped = data.get("equipped", {"weapon":"","armor":"","shield":"","accessory":""})
+	var equipment: Dictionary = GameConstants.default_equipment()
+	equipment.merge(data.get("equipped", {}), true)
+	inventory.equipped = equipment
 	inventory.gold = data.get("gold", 100)
+	Magic.from_dict(data.get("magic", {}))
 	pending_hero_pos = Vector2(data.get("hero_x", 0), data.get("hero_y", 0))
+	# The target scene must spawn a fresh hero for the loaded position.
+	player_in_scene = false
+
+# Start a clean run: new stats, empty inventory, no carried-over hero.
+func reset_session():
+	player_in_scene = false
+	pending_hero_pos = Vector2.ZERO
+	stats = CharacterStats.new()
+	if is_instance_valid(inventory):
+		inventory.free()
+	inventory = player_inventory.new()
+	var magic = get_node_or_null("/root/Magic")
+	if magic:
+		magic.reset_for_new_game()
 
 func has_save() -> bool:
 	return FileAccess.file_exists(SAVE_PATH)

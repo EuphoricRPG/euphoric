@@ -1,58 +1,427 @@
 {
   "weapons": {
-    "hands": { "name": "Hands", "damage": 0, "range": 1, "slot": "weapon", "price": 0, "two_handed": false },
-    "dagger": { "name": "Dagger", "damage": 6, "range": 3, "slot": "weapon", "price": 10, "two_handed": false },
-    "club": { "name": "Club", "damage": 8, "range": 1, "slot": "weapon", "price": 15, "two_handed": false },
-    "main_gauche": { "name": "Main Gauche", "damage": 8, "range": 1, "slot": "weapon", "price": 20, "defense": 1, "two_handed": false },
-    "spear": { "name": "Spear", "damage": 10, "range": 5, "slot": "weapon", "price": 30, "two_handed": false },
-    "throwing_axe": { "name": "Throwing Axe", "damage": 10, "range": 4, "slot": "weapon", "price": 30, "two_handed": false },
-    "short_sword": { "name": "Short Sword", "damage": 12, "range": 1, "slot": "weapon", "price": 50, "two_handed": false },
-    "silver_sword": { "name": "Silver Sword", "damage": 12, "range": 1, "slot": "weapon", "price": 60, "two_handed": false },
-    "mace": { "name": "Mace", "damage": 15, "range": 1, "slot": "weapon", "price": 50, "two_handed": false },
-    "long_sword": { "name": "Long Sword", "damage": 15, "range": 1, "slot": "weapon", "price": 80, "two_handed": false },
-    "morning_star": { "name": "Morning Star", "damage": 15, "range": 2, "slot": "weapon", "price": 75, "two_handed": false },
-    "two_handed_hammer": { "name": "Two-Handed Hammer", "damage": 20, "range": 1, "slot": "weapon", "price": 120, "two_handed": true },
-    "two_handed_axe": { "name": "Two-Handed Axe", "damage": 20, "range": 1, "slot": "weapon", "price": 120, "two_handed": true },
-    "two_handed_sword": { "name": "Two-Handed Sword", "damage": 20, "range": 1, "slot": "weapon", "price": 120, "two_handed": true },
-    "halberd": { "name": "Halberd", "damage": 30, "range": 2, "slot": "weapon", "price": 200, "two_handed": true },
-    "magic_axe": { "name": "Magic Axe", "damage": 20, "range": 15, "slot": "weapon", "price": 400, "two_handed": false },
-    "magic_bow": { "name": "Magic Bow", "damage": 15, "range": 15, "slot": "weapon", "price": 350, "two_handed": true },
-    "mystic_sword": { "name": "Mystic Sword", "damage": 30, "range": 1, "slot": "weapon", "price": 0, "defense": 1, "two_handed": true },
-    "glass_sword": { "name": "Glass Sword", "damage": 99, "range": 1, "slot": "weapon", "price": 500, "two_handed": false, "consumable": true },
-    "sling": { "name": "Sling", "damage": 6, "range": 4, "slot": "weapon", "price": 15, "two_handed": true },
-    "bow": { "name": "Bow", "damage": 10, "range": 7, "slot": "weapon", "price": 60, "two_handed": true },
-    "crossbow": { "name": "Crossbow", "damage": 12, "range": 8, "slot": "weapon", "price": 90, "two_handed": true },
-    "flaming_oil": { "name": "Flaming Oil", "damage": 8, "range": 4, "slot": "weapon", "price": 5, "two_handed": true, "consumable": true },
-    "staff": { "name": "Staff", "damage": 16, "range": 1, "slot": "weapon", "price": 25, "two_handed": true }
+    "hands": {
+      "name": "Hands",
+      "description": "Bare knuckles and a fighter's nerve. No steel, no coin, no reach.",
+      "damage": 0,
+      "range": 1,
+      "slot": "weapon",
+      "price": 0,
+      "two_handed": false
+    },
+    "dagger": {
+      "name": "Dagger",
+      "description": "A short, concealable blade balanced for throwing. Trusted by sailors, cutpurses, and the desperate.",
+      "damage": 6,
+      "range": 3,
+      "slot": "weapon",
+      "price": 10,
+      "two_handed": false
+    },
+    "club": {
+      "name": "Club",
+      "description": "A length of hardened wood. Crude, cheap, and entirely capable of breaking a jaw.",
+      "damage": 8,
+      "range": 1,
+      "slot": "weapon",
+      "price": 15,
+      "two_handed": false
+    },
+    "sword": {
+      "name": "Sword",
+      "description": "A reliable arming sword with a broad blade and a plain hilt. The measure by which other weapons are judged.",
+      "damage": 10,
+      "range": 1,
+      "slot": "weapon",
+      "price": 40,
+      "two_handed": false
+    },
+    "main_gauche": {
+      "name": "Main Gauche",
+      "description": "A parrying dagger held in the off hand. Its narrow blade turns aside a heavier weapon and leaves the attacker open.",
+      "damage": 8,
+      "range": 1,
+      "slot": "weapon",
+      "price": 20,
+      "defense": 1,
+      "two_handed": false
+    },
+    "spear": {
+      "name": "Spear",
+      "description": "A long ash shaft tipped with iron. Keeps danger at a comfortable distance.",
+      "damage": 10,
+      "range": 5,
+      "slot": "weapon",
+      "price": 30,
+      "two_handed": false
+    },
+    "throwing_axe": {
+      "name": "Throwing Axe",
+      "description": "A compact axe weighted for flight. It bites deep at range and can still be swung in close quarters.",
+      "damage": 10,
+      "range": 4,
+      "slot": "weapon",
+      "price": 30,
+      "two_handed": false
+    },
+    "short_sword": {
+      "name": "Short Sword",
+      "description": "A quick, versatile blade for close work. Favoured by soldiers who fight in tight formations.",
+      "damage": 12,
+      "range": 1,
+      "slot": "weapon",
+      "price": 50,
+      "two_handed": false
+    },
+    "silver_sword": {
+      "name": "Silver Sword",
+      "description": "A pale blade of silvered steel, keen-edged and heavy with old superstition. The wicked fear it for good reason.",
+      "damage": 12,
+      "range": 1,
+      "slot": "weapon",
+      "price": 60,
+      "two_handed": false
+    },
+    "mace": {
+      "name": "Mace",
+      "description": "A flanged iron head on a reinforced haft. Armor offers little comfort against a well-swung mace.",
+      "damage": 15,
+      "range": 1,
+      "slot": "weapon",
+      "price": 50,
+      "two_handed": false
+    },
+    "long_sword": {
+      "name": "Long Sword",
+      "description": "A knightly blade with reach and weight to spare. It demands strength, but rewards it.",
+      "damage": 15,
+      "range": 1,
+      "slot": "weapon",
+      "price": 80,
+      "two_handed": false
+    },
+    "morning_star": {
+      "name": "Morning Star",
+      "description": "A spiked sphere on a chain. Its reach is short, its impact ruinous.",
+      "damage": 15,
+      "range": 2,
+      "slot": "weapon",
+      "price": 75,
+      "two_handed": false
+    },
+    "two_handed_hammer": {
+      "name": "Two-Handed Hammer",
+      "description": "A massive warhammer meant to be swung with both hands. Shields and ribs give way alike.",
+      "damage": 20,
+      "range": 1,
+      "slot": "weapon",
+      "price": 120,
+      "two_handed": true
+    },
+    "two_handed_axe": {
+      "name": "Two-Handed Axe",
+      "description": "A broad-bladed great axe. The first swing clears a path; the second clears the room.",
+      "damage": 20,
+      "range": 1,
+      "slot": "weapon",
+      "price": 120,
+      "two_handed": true
+    },
+    "two_handed_sword": {
+      "name": "Two-Handed Sword",
+      "description": "A long, heavy blade built for sweeping strikes. Few can wield it well, and fewer can withstand it.",
+      "damage": 20,
+      "range": 1,
+      "slot": "weapon",
+      "price": 120,
+      "two_handed": true
+    },
+    "halberd": {
+      "name": "Halberd",
+      "description": "An axe, a hook, and a spearhead on one long shaft. The queen of polearms on an open field.",
+      "damage": 30,
+      "range": 2,
+      "slot": "weapon",
+      "price": 200,
+      "two_handed": true
+    },
+    "magic_axe": {
+      "name": "Magic Axe",
+      "description": "A rune-bound axe that returns to the hand after it is thrown. Its edge hums with a hunger of its own.",
+      "damage": 20,
+      "range": 15,
+      "slot": "weapon",
+      "price": 400,
+      "two_handed": false
+    },
+    "magic_bow": {
+      "name": "Magic Bow",
+      "description": "A great bow strung with something that is not quite gut. Its arrows find their mark across impossible distances.",
+      "damage": 15,
+      "range": 15,
+      "slot": "weapon",
+      "price": 350,
+      "two_handed": true
+    },
+    "mystic_sword": {
+      "name": "Mystic Sword",
+      "description": "A blade of veiled light, older than the kingdoms. It cuts through steel, shadow, and certainty.",
+      "damage": 30,
+      "range": 1,
+      "slot": "weapon",
+      "price": 0,
+      "defense": 1,
+      "two_handed": true
+    },
+    "glass_sword": {
+      "name": "Glass Sword",
+      "description": "A blade of brittle, glittering glass that shatters after a single perfect strike. It is a death sentence for whatever it touches.",
+      "damage": 99,
+      "range": 1,
+      "slot": "weapon",
+      "price": 500,
+      "two_handed": false,
+      "consumable": true
+    },
+    "sling": {
+      "name": "Sling",
+      "description": "A leather sling and a pouch of smooth stones. Humble, silent, and surprisingly effective.",
+      "damage": 6,
+      "range": 4,
+      "slot": "weapon",
+      "price": 15,
+      "two_handed": true
+    },
+    "bow": {
+      "name": "Bow",
+      "description": "A yew bow with a strong draw. It puts a sharp answer across a field before the enemy can close.",
+      "damage": 10,
+      "range": 7,
+      "slot": "weapon",
+      "price": 60,
+      "two_handed": true
+    },
+    "crossbow": {
+      "name": "Crossbow",
+      "description": "A heavy crossbow with a mechanical catch. Slow to load, but it punches through mail like a hammer.",
+      "damage": 12,
+      "range": 8,
+      "slot": "weapon",
+      "price": 90,
+      "two_handed": true
+    },
+    "flaming_oil": {
+      "name": "Flaming Oil",
+      "description": "A clay flask of oil and pitch with a burning rag. Throw far. Stand elsewhere.",
+      "damage": 8,
+      "range": 4,
+      "slot": "weapon",
+      "price": 5,
+      "two_handed": true,
+      "consumable": true
+    },
+    "staff": {
+      "name": "Staff",
+      "description": "A stout quarterstaff, shod in iron at both ends. A traveler's walking stick and a duelist's weapon.",
+      "damage": 16,
+      "range": 1,
+      "slot": "weapon",
+      "price": 25,
+      "two_handed": true
+    }
   },
   "armor": {
-    "cloth_armour": { "name": "Cloth Armour", "defense": 1, "slot": "armor", "price": 10 },
-    "leather_armour": { "name": "Leather Armour", "defense": 2, "slot": "armor", "price": 30 },
-    "ring_mail": { "name": "Ring Mail", "defense": 3, "slot": "armor", "price": 60 },
-    "scale_mail": { "name": "Scale Mail", "defense": 4, "slot": "armor", "price": 100 },
-    "chain_mail": { "name": "Chain Mail", "defense": 5, "slot": "armor", "price": 150 },
-    "plate_mail": { "name": "Plate Mail", "defense": 7, "slot": "armor", "price": 300 },
-    "mystic_armour": { "name": "Mystic Armour", "defense": 10, "slot": "armor", "price": 0 }
+    "cloth_armour": {
+      "name": "Cloth Armour",
+      "defense": 1,
+      "slot": "armor",
+      "price": 10
+    },
+    "leather_armour": {
+      "name": "Leather Armour",
+      "defense": 2,
+      "slot": "armor",
+      "price": 30
+    },
+    "ring_mail": {
+      "name": "Ring Mail",
+      "defense": 3,
+      "slot": "armor",
+      "price": 60
+    },
+    "scale_mail": {
+      "name": "Scale Mail",
+      "defense": 4,
+      "slot": "armor",
+      "price": 100
+    },
+    "chain_mail": {
+      "name": "Chain Mail",
+      "defense": 5,
+      "slot": "armor",
+      "price": 150
+    },
+    "plate_mail": {
+      "name": "Plate Mail",
+      "defense": 7,
+      "slot": "armor",
+      "price": 300
+    },
+    "mystic_armour": {
+      "name": "Mystic Armour",
+      "defense": 10,
+      "slot": "armor",
+      "price": 0
+    }
   },
   "helms": {
-    "leather_helm": { "name": "Leather Helm", "defense": 1, "slot": "helm", "price": 15 },
-    "chain_coif": { "name": "Chain Coif", "defense": 2, "slot": "helm", "price": 40 },
-    "iron_helm": { "name": "Iron Helm", "defense": 3, "slot": "helm", "price": 80 },
-    "spiked_helm": { "name": "Spiked Helm", "defense": 3, "slot": "helm", "price": 80, "damage": 4 }
+    "leather_helm": {
+      "name": "Leather Helm",
+      "defense": 1,
+      "slot": "helm",
+      "price": 15
+    },
+    "chain_coif": {
+      "name": "Chain Coif",
+      "defense": 2,
+      "slot": "helm",
+      "price": 40
+    },
+    "iron_helm": {
+      "name": "Iron Helm",
+      "defense": 3,
+      "slot": "helm",
+      "price": 80
+    },
+    "spiked_helm": {
+      "name": "Spiked Helm",
+      "defense": 3,
+      "slot": "helm",
+      "price": 80,
+      "damage": 4
+    }
   },
   "shields": {
-    "small_shield": { "name": "Small Shield", "defense": 2, "slot": "shield", "price": 30 },
-    "large_shield": { "name": "Large Shield", "defense": 3, "slot": "shield", "price": 60 },
-    "spiked_shield": { "name": "Spiked Shield", "defense": 3, "slot": "shield", "price": 70, "damage": 6 },
-    "magic_shield": { "name": "Magic Shield", "defense": 5, "slot": "shield", "price": 250 }
+    "small_shield": {
+      "name": "Small Shield",
+      "defense": 2,
+      "slot": "shield",
+      "price": 30
+    },
+    "large_shield": {
+      "name": "Large Shield",
+      "defense": 3,
+      "slot": "shield",
+      "price": 60
+    },
+    "spiked_shield": {
+      "name": "Spiked Shield",
+      "defense": 3,
+      "slot": "shield",
+      "price": 70,
+      "damage": 6
+    },
+    "magic_shield": {
+      "name": "Magic Shield",
+      "defense": 5,
+      "slot": "shield",
+      "price": 250
+    }
   },
   "accessories": {
-    "ring_of_protection": { "name": "Ring of Protection", "defense": 2, "slot": "accessory", "price": 200 },
-    "amulet_of_turning": { "name": "Amulet of Turning", "defense": 1, "slot": "accessory", "price": 150 }
+    "ring_of_protection": {
+      "name": "Ring of Protection",
+      "defense": 2,
+      "slot": "accessory",
+      "price": 200
+    },
+    "amulet_of_turning": {
+      "name": "Amulet of Turning",
+      "defense": 1,
+      "slot": "accessory",
+      "price": 150
+    }
+  },
+  "reagents": {
+    "black_pearl": {
+      "name": "Black Pearl",
+      "description": "A rare pearl ground to fine powder. It lends a spell its kinetic force.",
+      "price": 40,
+      "ritual_action": "grind",
+      "ritual_verb": "Grind",
+      "ritual_text": "the black pearl into fine powder"
+    },
+    "blood_moss": {
+      "name": "Blood Moss",
+      "description": "A rust-red fungus that grows beneath dead bark. It lends motion to a spell.",
+      "price": 20,
+      "ritual_action": "steep",
+      "ritual_verb": "Steep",
+      "ritual_text": "the blood moss in spring water"
+    },
+    "garlic": {
+      "name": "Garlic",
+      "description": "A pungent clove crushed into paste. It wards off harmful magic.",
+      "price": 5,
+      "ritual_action": "crush",
+      "ritual_verb": "Crush",
+      "ritual_text": "the garlic into a sharp paste"
+    },
+    "ginseng": {
+      "name": "Ginseng",
+      "description": "A bitter root boiled forty times over. It restores what was lost.",
+      "price": 10,
+      "ritual_action": "boil",
+      "ritual_verb": "Boil",
+      "ritual_text": "the ginseng forty times over"
+    },
+    "mandrake_root": {
+      "name": "Mandrake Root",
+      "description": "A man-shaped root, difficult to lift unbroken. It magnifies a spell's power.",
+      "price": 60,
+      "ritual_action": "shave",
+      "ritual_verb": "Shave",
+      "ritual_text": "the dried mandrake root"
+    },
+    "nightshade": {
+      "name": "Nightshade",
+      "description": "Bruised fungal caps, poisonous and hallucinogenic. They add illusion and poison.",
+      "price": 35,
+      "ritual_action": "bruise",
+      "ritual_verb": "Bruise",
+      "ritual_text": "the nightshade caps"
+    },
+    "spider_silk": {
+      "name": "Spider Silk",
+      "description": "A careful ounce of spider silk. It binds the other reagents together.",
+      "price": 15,
+      "ritual_action": "bind",
+      "ritual_verb": "Bind",
+      "ritual_text": "the mixture with spider silk"
+    },
+    "sulfurous_ash": {
+      "name": "Sulfurous Ash",
+      "description": "Volcanic ash that carries heat and energy into a spell.",
+      "price": 12,
+      "ritual_action": "ignite",
+      "ritual_verb": "Ignite",
+      "ritual_text": "the sulfurous ash"
+    }
   },
   "consumables": {
-    "potion": { "name": "Healing Potion", "effect": "heal", "value": 25, "price": 25 },
-    "arrows": { "name": "Arrows", "price": 5 },
-    "quarrels": { "name": "Quarrels", "price": 8 }
+    "potion": {
+      "name": "Healing Potion",
+      "effect": "heal",
+      "value": 25,
+      "price": 25
+    },
+    "arrows": {
+      "name": "Arrows",
+      "price": 5
+    },
+    "quarrels": {
+      "name": "Quarrels",
+      "price": 8
+    }
   }
 }
