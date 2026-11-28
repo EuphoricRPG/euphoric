@@ -58,6 +58,20 @@ func _run() -> void:
 	check(Party.has_trait(rusk_member, "dragon_sense"), "Rusk has dragon-sense")
 	check(not Party.can_join(rusk, "valewind"), "Rusk cannot join twice")
 
+	# Companion loadouts draw from the shared party bag.
+	var rusk_id := str(rusk_member.get("id", ""))
+	Global.inventory.add_item("silver_sword", 1)
+	check(Party.can_equip_member_item(rusk_id, "silver_sword"), "Rusk can equip a sword from the bag")
+	check(Party.equip_member_item(rusk_id, "silver_sword"), "equipping moves the sword to Rusk")
+	check(not Global.inventory.has_item("silver_sword"), "equipped gear leaves the shared bag")
+	check(Party.member_weapon(rusk_member) == "silver_sword", "Rusk wields the equipped sword")
+	check(Party.member_attack_range(rusk_member) == 1, "equipped sword sets Rusk's attack range")
+	check(Party.unequip_member_item(rusk_id, "weapon"), "Rusk can unequip the sword")
+	check(Global.inventory.has_item("silver_sword"), "unequipped gear returns to the shared bag")
+	check(Party.member_weapon(rusk_member) == "", "Rusk is unarmed without a weapon")
+	check(Party.member_attack_range(rusk_member) == 1, "unarmed Rusk has melee reach")
+	check(Party.equip_member_item(rusk_id, "silver_sword"), "Rusk can re-equip the sword")
+
 	# Dragon warnings and conversation chime-ins.
 	Party.check_combat_warnings(["dragon"])
 	check("Rusk" in Party.pending_combat_warning, "dragon encounter triggers Rusk warning")
@@ -94,6 +108,7 @@ func _run() -> void:
 	Party.from_dict(snapshot)
 	check(Party.members.size() == member_count, "save round trip keeps companions")
 	check(Party.has_member_from("valewind", rusk), "save round trip keeps Rusk")
+	check(Party.member_weapon(Party.members[0]) == "silver_sword", "save round trip keeps companion gear")
 
 	# Combat spawns one unit per living companion plus the hero.
 	var combat_scene = load("res://scenes/combat.tscn")

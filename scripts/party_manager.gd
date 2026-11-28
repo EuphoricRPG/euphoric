@@ -161,6 +161,9 @@ func _build_member(npc_data: Dictionary, village: String) -> Dictionary:
 		traits.append("guard")
 
 	var max_hp := maxi(1, _to_int(npc_data.get("HP", 20 + level * 5), 20 + level * 5))
+	var equipped := GameConstants.default_equipment()
+	if weapon != "" and str(weapon_data.get("slot", "")) == "weapon":
+		equipped["weapon"] = weapon
 	return {
 		"id": member_key(npc_data, village),
 		"name": display_name(npc_data),
@@ -175,6 +178,7 @@ func _build_member(npc_data: Dictionary, village: String) -> Dictionary:
 		"dodge": clampi(_to_int(npc_data.get("DODGE", 5), 5), 0, 50),
 		"weapon": weapon,
 		"attack_range": maxi(1, _to_int(npc_data.get("RANGE", weapon_data.get("range", 1)), 1)),
+		"equipped": equipped,
 		"sprite_path": sprite_path_for(npc_data),
 		"traits": traits,
 		"data": npc_data.duplicate(true),
@@ -196,6 +200,105 @@ func sprite_path_for(npc_data: Dictionary) -> String:
 		if str(rule[0]) in key:
 			return str(rule[1])
 	return "res://res/sprites/citizen.png"
+
+
+# --- Equipment ---
+
+## Every companion carries their own loadout. The shared party bag lives in
+## Global.inventory; equipment that is worn is removed from that bag.
+func member_equipped(member: Dictionary) -> Dictionary:
+	if not (member.get("equipped") is Dictionary):
+		member["equipped"] = GameConstants.default_equipment()
+	var equipped: Dictionary = member["equipped"]
+	for slot in GameConstants.EQUIPMENT_SLOTS:
+		if not equipped.has(slot):
+			equipped[slot] = ""
+	return equipped
+
+
+func member_weapon(member: Dictionary) -> String:
+	var equipped := member_equipped(member)
+	var weapon_id := str(equipped.get("weapon", ""))
+	if weapon_id != "":
+		return weapon_id
+	return str(member.get("weapon", ""))
+
+
+func member_weapon_data(member: Dictionary) -> Dictionary:
+	return Global.get_item_data(member_weapon(member))
+
+
+func member_attack_range(member: Dictionary) -> int:
+	if member_weapon(member) == "":
+		return 1
+	var weapon_data := member_weapon_data(member)
+	return maxi(1, int(weapon_data.get("range", member.get("attack_range", 1))))
+
+
+## Total bonus for a stat from every equipped item, including the weapon.
+func member_equipment_bonus(member: Dictionary, stat: String) -> int:
+	var total := 0
+	var equipped := member_equipped(member)
+	for slot in GameConstants.EQUIPMENT_SLOTS:
+		var item_id := str(equipped.get(slot, ""))
+		if item_id == "":
+			continue
+		total += int(Global.get_item_data(item_id).get(stat, 0))
+	return total
+
+
+func can_equip_member_item(member_id: String, item_id: String) -> bool:
+	if get_member(member_id).is_empty():
+		return false
+	if not Global.inventory.has_item(item_id):
+		return false
+	var slot := str(Global.get_item_data(item_id).get("slot", ""))
+	return slot in GameConstants.EQUIPMENT_SLOTS
+
+
+## Equip an item from the shared bag onto a companion. Any item already in the
+## slot goes back into the bag.
+func equip_member_item(member_id: String, item_id: String) -> bool:
+	var member := get_member(member_id)
+	if member.is_empty() or not can_equip_member_item(member_id, item_id):
+		return false
+	var slot := str(Global.get_item_data(item_id).get("slot", ""))
+	var equipped := member_equipped(member)
+	var previous := str(equipped.get(slot, ""))
+	if previous != "":
+		Global.inventory.add_item(previous, 1)
+	Global.inventory.remove_item(item_id, 1)
+	equipped[slot] = item_id
+	member["equipped"] = equipped
+	_sync_member_weapon(member)
+	party_changed.emit()
+	return true
+
+
+## Take a worn item off a companion and return it to the shared bag.
+func unequip_member_item(member_id: String, slot: String) -> bool:
+	if not slot in GameConstants.EQUIPMENT_SLOTS:
+		return false
+	var member := get_member(member_id)
+	if member.is_empty():
+		return false
+	var equipped := member_equipped(member)
+	var item_id := str(equipped.get(slot, ""))
+	if item_id == "":
+		return false
+	Global.inventory.add_item(item_id, 1)
+	equipped[slot] = ""
+	member["equipped"] = equipped
+	_sync_member_weapon(member)
+	party_changed.emit()
+	return true
+
+
+func _sync_member_weapon(member: Dictionary) -> void:
+	var equipped := member_equipped(member)
+	var weapon_id := str(equipped.get("weapon", ""))
+	member["weapon"] = weapon_id
+	member["attack_range"] = member_attack_range(member)
 
 
 # --- Combat support ---
@@ -489,6 +592,15 @@ func from_dict(data: Dictionary) -> void:
 					member["data"] = {}
 				if not (member.get("traits") is Array):
 					member["traits"] = []
+				# Older saves had no companion loadouts. Seed the weapon slot
+				# from the legacy WEAPON field so their gear is not lost.
+				var equipped := member_equipped(member)
+				if str(equipped.get("weapon", "")) == "":
+					var legacy_weapon := str(member.get("weapon", ""))
+					if str(Global.get_item_data(legacy_weapon).get("slot", "")) == "weapon":
+						equipped["weapon"] = legacy_weapon
+				member["equipped"] = equipped
+				_sync_member_weapon(member)
 				members.append(member)
 	quest_flags = {}
 	var raw_flags = data.get("quest_flags", {})
