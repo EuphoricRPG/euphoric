@@ -427,6 +427,8 @@ func show_shipwreck():
 	# Save character stats to Global
 	Global.stats.set_from_principles(principle_scores)
 	Global.stats.virtue = final_virtue_name
+	# INT/WIS may have opened additional circles; write those spells into the book.
+	Magic.refresh_known_for_stats()
 	current_story_sequence = "ship"
 	show_sprite("ship")
 	show_story(ship_story)

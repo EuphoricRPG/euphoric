@@ -72,6 +72,7 @@ Main (root)
 | Arrows / WASD | Move             |
 | Enter / Space | Interact         |
 | I             | Open Inventory   |
+| M             | Open Spellbook   |
 | Esc           | Pause/Menu       |
 | Typing        | Dialog responses |
 
@@ -131,6 +132,17 @@ Stored in an NPC file (`npc.json`):
 	},...
 ```
 
+### 🔸 Content Editors
+
+Open `tools/editors/index.html` for browser-based editors that import and export
+the game's JSON:
+
+- **Weapons** → full `data/items.json`, including descriptions (other item categories preserved)
+- **Dialog Trees** → `data/dialogs.json` with inventory, time, and achievement checks
+- **Monsters** → a 98-entry `data/enemies.json` bestiary spanning Ultima IV and V, with sprites, descriptions, and STR / DEX / CON stats
+
+See [`tools/editors/README.md`](tools/editors/README.md) for schemas and usage.
+
 ---
 
 ## ⚔️ Combat Design
@@ -140,6 +152,24 @@ Stored in an NPC file (`npc.json`):
 * Tactical, movement on a tile map as well as selection of combat action
 * Implement as a self-contained scene to load when combat is triggered.
 * Data for enemies loaded from `enemies.json`.
+
+---
+
+## 🔮 Magic Design
+
+* Based on Ultima V's Britannian magic: eight circles, eight reagents, words of
+  power, a spellbook, and casting tied to INT/WIS aptitude.
+* Every spell must be **prepared through an ordered ritual** before it can be
+  cast: focus, prepare specific reagents in a specific order, chant the words,
+  and seal the vial. A wrong step spoils the mixture.
+* Prepared charges are spent along with MP. Combat spells include damage,
+  healing, wards, sleep, charm, fear, invisibility, summons, and time stop;
+  field spells include Light, Locate, Reveal, Unlock, Wind Change, and Gate.
+* Press **M** to open the book. In the field, **Enter** prepares and **C**
+  casts; in combat, **M** then **Enter** selects a prepared spell.
+* Data lives in `data/spells.json` and the `reagents` category of
+  `data/items.json`. See [`docs/magic-system.md`](docs/magic-system.md) for the
+  full spell list, ritual rules, and schema.
 
 ---
 

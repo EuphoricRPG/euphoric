@@ -1,13 +1,14 @@
 extends Node2D
 class_name CombatSystem
 
-const GRID_SIZE = 32
+const GRID_SIZE = GameConstants.GRID_SIZE
 const GRID_WIDTH = 15
 const GRID_HEIGHT = 11
 
 enum CombatState {
 	WAITING_FOR_ACTION,
 	SELECTING_ATTACK_TARGET,
+	SELECTING_SPELL_TARGET,
 	ANIMATING,
 	LOOTING,
 	COMBAT_WON,
@@ -25,6 +26,9 @@ var status_label: Label
 var initiative_panel: Panel
 var initiative_list: VBoxContainer
 var attack_cursor_position: Vector2i = Vector2i(0, 0)
+var spellbook_ui: SpellbookUI = null
+var pending_spell: String = ""
+var spell_target_range: int = 1
 
 var enemies: Array[CombatUnit] = []
 var player_units: Array[CombatUnit] = []
@@ -50,6 +54,9 @@ func _ready():
 	setup_cursor()
 	spawn_combat_units()
 	initialize_initiative()
+	spellbook_ui = SpellbookUI.new()
+	spellbook_ui.spell_chosen.connect(_on_spell_chosen)
+	add_child(spellbook_ui)
 	# Make combat camera current
 	var cam = get_parent().get_node_or_null("Camera2D")
 	if cam:
@@ -161,6 +168,7 @@ func spawn_combat_units():
 	var weapon_id = Global.inventory.equipped.get("weapon", "")
 	var weapon_data = Global.get_item_data(weapon_id)
 	var hero_unit = CombatUnit.new(Global.stats.player_name, true, weapon_id, "res://res/sprites/avatar.png")
+	hero_unit.is_hero = true
 	hero_unit.max_hp = Global.stats.max_hp
 	hero_unit.current_hp = Global.stats.current_hp
 	hero_unit.attack_power = Global.stats.attack_power + weapon_data.get("damage", 0)
@@ -190,12 +198,15 @@ func spawn_combat_units():
 		var enemy_weapon = data.get("weapon", "sword")
 		var enemy_weapon_data = Global.get_item_data(enemy_weapon)
 		var unit = CombatUnit.new(data.get("name", enemy_id), false, enemy_weapon, data.get("image", ""))
-		unit.max_hp = data.get("hp", 15)
+		# New bestiary entries use STR / DEX / CON. Older entries with explicit
+		# hp / attack / defense still load through these fallbacks.
+		var enemy_con: int = int(data.get("con", 4))
+		unit.max_hp = int(data.get("hp", enemy_con * 3))
 		unit.current_hp = unit.max_hp
-		unit.attack_power = data.get("attack", 4)
-		unit.defense = data.get("defense", 0)
-		unit.dex_modifier = data.get("dex", 0)
-		unit.xp_value = data.get("xp", 5)
+		unit.attack_power = int(data.get("attack", data.get("str", 4)))
+		unit.defense = int(data.get("defense", enemy_con / 3.0))
+		unit.dex_modifier = int(data.get("dex", 0))
+		unit.xp_value = int(data.get("xp", 5))
 		unit.attack_range = enemy_weapon_data.get("range", 1)
 		unit.grid_pos = pos
 		unit.position = Vector2(pos.x * GRID_SIZE, pos.y * GRID_SIZE)
@@ -231,6 +242,56 @@ func update_initiative_display():
 
 # --- Turn flow ---
 
+func _hero_unit() -> CombatUnit:
+	for unit in player_units:
+		if is_instance_valid(unit) and unit.is_hero and unit.current_hp > 0:
+			return unit
+	return null
+
+func _defeat_enemy(enemy: CombatUnit) -> int:
+	if not is_instance_valid(enemy) or not enemies.has(enemy):
+		return 0
+	var enemy_pos := enemy.grid_pos
+	var xp := enemy.xp_value
+	enemies.erase(enemy)
+	enemy.queue_free()
+	Global.stats.xp += xp
+	show_death_effect()
+	drop_loot_chest(enemy_pos)
+	return xp
+
+func _defeat_player_unit(unit: CombatUnit) -> void:
+	if not is_instance_valid(unit):
+		return
+	player_units.erase(unit)
+	unit.queue_free()
+	show_death_effect()
+	if unit.is_hero:
+		check_defeat()
+
+func _tick_unit_statuses(unit: CombatUnit) -> bool:
+	var skipped := false
+	for status_name in unit.statuses.keys():
+		if not unit.statuses.has(status_name):
+			continue
+		var info: Dictionary = unit.statuses[status_name]
+		if status_name in ["sleep", "fear", "charm", "confuse"]:
+			skipped = true
+		if status_name == "poison":
+			var damage := maxi(1, int(info.get("power", 1)))
+			unit.take_damage(damage)
+			update_status("%s suffers %d poison damage." % [unit.unit_name, damage])
+			if unit.current_hp <= 0:
+				if unit.is_player:
+					_defeat_player_unit(unit)
+				else:
+					_defeat_enemy(unit)
+				return true
+		info["turns"] = int(info.get("turns", 1)) - 1
+		if int(info["turns"]) <= 0:
+			unit.statuses.erase(status_name)
+	return skipped
+
 func start_turn():
 	if current_unit_index >= initiative_order.size():
 		current_unit_index = 0
@@ -238,11 +299,25 @@ func start_turn():
 	if not is_instance_valid(current_unit) or current_unit.current_hp <= 0:
 		next_turn()
 		return
+	var skipped := _tick_unit_statuses(current_unit)
+	if current_state == CombatState.COMBAT_WON or current_state == CombatState.COMBAT_LOST:
+		return
+	if enemies.is_empty():
+		check_victory()
+		return
+	if not is_instance_valid(current_unit) or current_unit.current_hp <= 0:
+		next_turn()
+		return
+	if skipped:
+		update_status("%s is held by magic and loses the turn." % current_unit.unit_name)
+		await get_tree().create_timer(0.7).timeout
+		next_turn()
+		return
 	current_unit.has_acted = false
 	update_initiative_display()
 	if current_unit.is_player:
 		current_state = CombatState.WAITING_FOR_ACTION
-		update_status("%s's turn! Arrows to move, A to attack, ESC to skip." % current_unit.unit_name)
+		update_status("%s's turn! Arrows move, A attack, M magic, ESC skip." % current_unit.unit_name)
 	else:
 		current_state = CombatState.ANIMATING
 		update_status("%s's turn..." % current_unit.unit_name)
@@ -254,12 +329,28 @@ func next_turn():
 	start_turn()
 
 func end_turn():
-	current_unit.has_acted = true
+	if current_unit and current_unit.pending_actions > 0:
+		current_unit.pending_actions -= 1
+		current_unit.has_acted = false
+		update_initiative_display()
+		if current_unit.is_player:
+			current_state = CombatState.WAITING_FOR_ACTION
+			update_status("%s acts again!" % current_unit.unit_name)
+		else:
+			current_state = CombatState.ANIMATING
+			update_status("%s acts again..." % current_unit.unit_name)
+			await get_tree().create_timer(0.5).timeout
+			execute_enemy_ai()
+		return
+	if current_unit:
+		current_unit.has_acted = true
 	next_turn()
 
 # --- Input ---
 
 func _input(event):
+	if spellbook_ui and spellbook_ui.is_open():
+		return
 	if current_state == CombatState.COMBAT_WON or current_state == CombatState.COMBAT_LOST:
 		if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel"):
 			combat_ended.emit(current_state == CombatState.COMBAT_WON)
@@ -271,6 +362,8 @@ func _input(event):
 			handle_action_input(event)
 		CombatState.SELECTING_ATTACK_TARGET:
 			handle_attack_targeting(event)
+		CombatState.SELECTING_SPELL_TARGET:
+			handle_spell_targeting(event)
 		CombatState.LOOTING:
 			handle_looting_input(event)
 
@@ -285,6 +378,8 @@ func handle_action_input(event):
 		attempt_move(Vector2i(1, 0))
 	elif event.is_action_pressed("ui_combat"):
 		start_attack_targeting()
+	elif event.is_action_pressed("ui_spellbook"):
+		spellbook_ui.open("combat", self)
 	elif event.is_action_pressed("ui_cancel"):
 		end_turn()
 
@@ -363,9 +458,308 @@ func handle_attack_targeting(event):
 
 func move_attack_cursor(delta: Vector2i):
 	var new_pos = attack_cursor_position + delta
-	if current_unit.grid_pos.distance_to(new_pos) <= current_unit.attack_range:
+	if current_unit.grid_pos.distance_to(new_pos) <= _targeting_range():
 		attack_cursor_position = new_pos
 		update_cursor_position()
+
+func _targeting_range() -> int:
+	if current_state == CombatState.SELECTING_SPELL_TARGET:
+		return spell_target_range
+	return current_unit.attack_range
+
+# --- Spell casting ---
+
+func _on_spell_chosen(spell_id: String) -> void:
+	var spell: Dictionary = Magic.get_spell(spell_id)
+	if spell.is_empty():
+		return
+	var effect: Dictionary = spell.get("effect", {})
+	var target := str(effect.get("target", "self"))
+	pending_spell = spell_id
+	if target == "enemy":
+		start_spell_targeting(spell)
+	else:
+		cast_spell(spell_id, current_unit.grid_pos)
+
+func start_spell_targeting(spell: Dictionary) -> void:
+	current_state = CombatState.SELECTING_SPELL_TARGET
+	cursor.visible = true
+	var effect: Dictionary = spell.get("effect", {})
+	spell_target_range = maxi(1, int(effect.get("range", 4)))
+	var nearest := find_nearest_enemy(current_unit)
+	attack_cursor_position = nearest.grid_pos if nearest else current_unit.grid_pos
+	update_cursor_position()
+	update_status("Cast %s — select target (range %d), Enter to cast, ESC to cancel." % [
+		str(spell.get("name", "")), spell_target_range
+	])
+
+func handle_spell_targeting(event: InputEvent) -> void:
+	if event.is_action_pressed("move_up"):
+		move_attack_cursor(Vector2i(0, -1))
+	elif event.is_action_pressed("move_down"):
+		move_attack_cursor(Vector2i(0, 1))
+	elif event.is_action_pressed("move_left"):
+		move_attack_cursor(Vector2i(-1, 0))
+	elif event.is_action_pressed("move_right"):
+		move_attack_cursor(Vector2i(1, 0))
+	elif event.is_action_pressed("ui_accept"):
+		execute_spell_target()
+	elif event.is_action_pressed("ui_cancel"):
+		pending_spell = ""
+		current_state = CombatState.WAITING_FOR_ACTION
+		cursor.visible = false
+		update_status("%s's turn! Arrows move, A attack, M magic, ESC skip." % current_unit.unit_name)
+
+func execute_spell_target() -> void:
+	var target := get_unit_at_position(attack_cursor_position)
+	if target == null:
+		update_status("No target there!")
+		return
+	if target.is_player:
+		update_status("You cannot aim that spell at an ally.")
+		return
+	if current_unit.grid_pos.distance_to(attack_cursor_position) > spell_target_range:
+		update_status("Target is out of range!")
+		return
+	var spell_id := pending_spell
+	pending_spell = ""
+	cast_spell(spell_id, attack_cursor_position)
+
+func cast_spell(spell_id: String, target_pos: Vector2i) -> void:
+	pending_spell = ""
+	current_state = CombatState.ANIMATING
+	cursor.visible = false
+	var result := Magic.cast(spell_id, {"in_combat": true})
+	if not result.get("ok", false):
+		update_status(str(result.get("message", "The spell fails.")))
+		await get_tree().create_timer(0.7).timeout
+		current_state = CombatState.WAITING_FOR_ACTION
+		return
+	var spell: Dictionary = result.get("spell", {})
+	var effect: Dictionary = result.get("effect", {})
+	var detail := _apply_combat_effect(effect, target_pos)
+	update_status("%s — %s" % [str(spell.get("name", "Spell")), detail])
+	await get_tree().create_timer(0.8).timeout
+	if current_state == CombatState.COMBAT_WON or current_state == CombatState.COMBAT_LOST or current_state == CombatState.LOOTING:
+		return
+	if enemies.is_empty():
+		check_victory()
+		return
+	if _hero_unit() == null:
+		check_defeat()
+		return
+	end_turn()
+
+func _apply_combat_effect(effect: Dictionary, target_pos: Vector2i) -> String:
+	var kind := str(effect.get("type", ""))
+	var power := int(effect.get("power", 0))
+	match kind:
+		"damage":
+			return _combat_damage(effect, target_pos)
+		"kill":
+			var targets := _spell_targets(effect, target_pos)
+			if targets.is_empty():
+				return "the killing word finds no one."
+			var killed := ""
+			for enemy in targets:
+				if is_instance_valid(enemy):
+					killed = enemy.unit_name
+					enemy.take_damage(9999)
+					show_hit_flash(enemy)
+					_defeat_enemy(enemy)
+			return "the word unmakes %s." % killed
+		"heal":
+			var hero := _hero_unit()
+			if hero == null:
+				return "there is no one to heal."
+			hero.heal(power)
+			return "restores %d health." % power
+		"resurrect":
+			var hero2 := _hero_unit()
+			if hero2 == null:
+				return "the dead are beyond this rite."
+			hero2.heal(hero2.max_hp)
+			return "restores the caster completely."
+		"cure":
+			current_unit.statuses.erase("poison")
+			return "the poison is purged."
+		"awaken":
+			for status in ["sleep", "charm", "confuse", "fear"]:
+				current_unit.statuses.erase(status)
+			return "the mind is clear again."
+		"turn_undead":
+			return _combat_turn_undead(effect)
+		"protection":
+			return _apply_status(effect, "protection")
+		"sleep":
+			return _apply_status(effect, "sleep")
+		"fear":
+			return _apply_status(effect, "fear")
+		"charm":
+			return _apply_status(effect, "charm")
+		"confuse":
+			return _apply_status(effect, "confuse")
+		"invisibility":
+			current_unit.add_status("invisible", int(effect.get("turns", 1)), 0)
+			return "the caster fades from sight."
+		"haste":
+			current_unit.pending_actions = maxi(current_unit.pending_actions, 1)
+			return "time bends — the caster may act again."
+		"time_stop":
+			current_unit.pending_actions = maxi(current_unit.pending_actions, int(effect.get("turns", 1)))
+			return "the world stops."
+		"negate":
+			var stripped := 0
+			for enemy in enemies:
+				if is_instance_valid(enemy) and not enemy.statuses.is_empty():
+					enemy.statuses.clear()
+					stripped += 1
+			return "enchantments fall from %d enemies." % stripped if stripped > 0 else "no enchantments answer."
+		"blink":
+			var new_pos := target_pos
+			if new_pos.x < 0 or new_pos.x >= GRID_WIDTH or new_pos.y < 0 or new_pos.y >= GRID_HEIGHT or is_position_occupied(new_pos):
+				return "the blink would land on occupied ground."
+			current_unit.grid_pos = new_pos
+			current_unit.position = Vector2(new_pos.x * GRID_SIZE, new_pos.y * GRID_SIZE)
+			return "the caster steps through the world."
+		"summon":
+			return _summon_ally(str(effect.get("summon", "wolf")))
+		_:
+			return "the spell takes hold."
+
+func _combat_damage(effect: Dictionary, target_pos: Vector2i) -> String:
+	var targets := _spell_targets(effect, target_pos)
+	if targets.is_empty():
+		return "no enemy is caught in the spell."
+	var power := int(effect.get("power", 0))
+	var lines: Array[String] = []
+	for enemy in targets:
+		if not is_instance_valid(enemy) or enemy.current_hp <= 0:
+			continue
+		var damage := maxi(1, power + randi_range(-2, 2))
+		enemy.take_damage(damage)
+		show_hit_flash(enemy)
+		if effect.has("poison"):
+			enemy.add_status("poison", int(effect.get("poison", 2)), maxi(2, int(power / 3)))
+		lines.append("%s -%d" % [enemy.unit_name, damage])
+		if enemy.current_hp <= 0:
+			_defeat_enemy(enemy)
+	return "damage: " + ", ".join(lines) if not lines.is_empty() else "the spell fizzles."
+
+func _combat_turn_undead(effect: Dictionary) -> String:
+	var power := int(effect.get("power", 0))
+	var lines: Array[String] = []
+	for enemy in enemies.duplicate():
+		if not is_instance_valid(enemy) or enemy.current_hp <= 0:
+			continue
+		if not enemy.is_undead():
+			continue
+		var damage := maxi(1, power + randi_range(-2, 2))
+		enemy.take_damage(damage)
+		show_hit_flash(enemy)
+		lines.append("%s -%d" % [enemy.unit_name, damage])
+		if enemy.current_hp <= 0:
+			_defeat_enemy(enemy)
+	if lines.is_empty():
+		return "no undead answer the words."
+	return "the dead recoil: " + ", ".join(lines)
+
+func _apply_status(effect: Dictionary, status_name: String) -> String:
+	var turns := int(effect.get("turns", 1))
+	var power := int(effect.get("power", 0))
+	var target := str(effect.get("target", "enemy"))
+	var targets: Array[CombatUnit] = []
+	match target:
+		"self", "ally":
+			targets.append(current_unit)
+		"all_allies":
+			for unit in player_units:
+				if is_instance_valid(unit):
+					targets.append(unit)
+		"enemy":
+			targets = _spell_targets(effect, attack_cursor_position)
+		"all_enemies":
+			for unit in enemies:
+				if is_instance_valid(unit):
+					targets.append(unit)
+	for unit in targets:
+		unit.add_status(status_name, turns, power)
+	var label := status_name.capitalize()
+	return "%s settles over %d target(s) for %d turns." % [label, targets.size(), turns]
+
+func _spell_targets(effect: Dictionary, target_pos: Vector2i) -> Array[CombatUnit]:
+	var result: Array[CombatUnit] = []
+	var target := str(effect.get("target", "enemy"))
+	var radius := int(effect.get("radius", 0))
+	if target == "all_enemies":
+		for enemy in enemies:
+			if is_instance_valid(enemy) and enemy.current_hp > 0:
+				result.append(enemy)
+		return result
+	for enemy in enemies:
+		if not is_instance_valid(enemy) or enemy.current_hp <= 0:
+			continue
+		if absi(enemy.grid_pos.x - target_pos.x) <= radius and absi(enemy.grid_pos.y - target_pos.y) <= radius:
+			result.append(enemy)
+	return result
+
+func find_nearest_enemy(from_unit: CombatUnit) -> CombatUnit:
+	var nearest: CombatUnit = null
+	var min_dist := INF
+	for enemy in enemies:
+		if not is_instance_valid(enemy) or enemy.current_hp <= 0:
+			continue
+		var distance: float = from_unit.grid_pos.distance_to(enemy.grid_pos)
+		if distance < min_dist:
+			min_dist = distance
+			nearest = enemy
+	return nearest
+
+func _summon_ally(kind: String) -> String:
+	var stats: Dictionary = {}
+	var unit_name := "Summoned Beast"
+	var sprite := "res://res/sprites/bestiary/wolf.png"
+	var weapon := "sword"
+	if kind == "clone":
+		unit_name = "Mirror of %s" % Global.stats.player_name
+		sprite = "res://res/sprites/avatar.png"
+		weapon = Global.inventory.equipped.get("weapon", "sword")
+		stats = {
+			"name": unit_name, "hp": Global.stats.max_hp, "attack": Global.stats.attack_power,
+			"defense": Global.stats.defense, "xp": 0
+		}
+	else:
+		stats = enemy_db.get(kind, {})
+		unit_name = str(stats.get("name", kind.capitalize()))
+		sprite = str(stats.get("image", sprite))
+		weapon = str(stats.get("weapon", weapon))
+	var ally := CombatUnit.new(unit_name, true, weapon, sprite)
+	ally.is_hero = false
+	ally.max_hp = int(stats.get("hp", int(stats.get("con", 4)) * 3))
+	ally.current_hp = ally.max_hp
+	ally.attack_power = int(stats.get("attack", stats.get("str", 4)))
+	ally.defense = int(stats.get("defense", int(stats.get("con", 4)) / 3.0))
+	ally.dex_modifier = int(stats.get("dex", 0))
+	ally.xp_value = 0
+	ally.attack_range = int(Global.get_item_data(weapon).get("range", 1))
+	var origin := current_unit.grid_pos
+	var placed := false
+	for offset in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, -1), Vector2i(1, 1)]:
+		var pos: Vector2i = origin + offset
+		if pos.x >= 0 and pos.x < GRID_WIDTH and pos.y >= 0 and pos.y < GRID_HEIGHT and not is_position_occupied(pos):
+			ally.grid_pos = pos
+			ally.position = Vector2(pos.x * GRID_SIZE, pos.y * GRID_SIZE)
+			placed = true
+			break
+	if not placed:
+		ally.queue_free()
+		return "there is no room for the summoning."
+	add_child(ally)
+	player_units.append(ally)
+	ally.initiative = randi_range(1, 20) + ally.dex_modifier
+	initiative_order.append(ally)
+	update_initiative_display()
+	return "%s answers the call." % unit_name
 
 func update_cursor_position():
 	cursor.position = Vector2(attack_cursor_position.x * GRID_SIZE, attack_cursor_position.y * GRID_SIZE)
@@ -377,7 +771,7 @@ func resolve_attack(attacker: CombatUnit, defender: CombatUnit) -> Dictionary:
 	var hit_chance = attacker.hit_pct - defender.dodge_pct
 	if hit_roll > hit_chance:
 		return {"hit": false, "damage": 0}
-	var damage = maxi(1, attacker.attack_power + randi_range(-2, 2) - defender.defense)
+	var damage = maxi(1, attacker.attack_power + randi_range(-2, 2) - defender.defense - defender.status_power("protection"))
 	defender.take_damage(damage)
 	show_hit_flash(defender)
 	return {"hit": true, "damage": damage}
@@ -391,29 +785,17 @@ func show_hit_flash(target: CombatUnit):
 	star.z_index = 10
 	add_child(star)
 
-	var sfx = AudioStreamPlayer.new()
-	sfx.stream = hit_sfx
-	add_child(sfx)
-	sfx.play()
-	sfx.finished.connect(sfx.queue_free)
+	Audio.play_sfx(hit_sfx)
 
 	var tween = create_tween()
 	tween.tween_property(star, "modulate:a", 0.0, 0.3)
 	tween.tween_callback(star.queue_free)
 
 func show_death_effect():
-	var sfx = AudioStreamPlayer.new()
-	sfx.stream = death_sfx
-	add_child(sfx)
-	sfx.play()
-	sfx.finished.connect(sfx.queue_free)
+	Audio.play_sfx(death_sfx)
 
 func show_miss_effect():
-	var sfx = AudioStreamPlayer.new()
-	sfx.stream = miss_sfx
-	add_child(sfx)
-	sfx.play()
-	sfx.finished.connect(sfx.queue_free)
+	Audio.play_sfx(miss_sfx)
 
 func execute_attack():
 	var target = get_unit_at_position(attack_cursor_position)
@@ -438,15 +820,9 @@ func execute_attack():
 	else:
 		update_status("%s hits %s for %d damage!" % [current_unit.unit_name, target.unit_name, result.damage])
 		if target.current_hp <= 0:
-			show_death_effect()
 			var target_name = target.unit_name
-			var target_pos = target.grid_pos
-			var target_xp = target.xp_value
-			enemies.erase(target)
-			target.queue_free()
-			drop_loot_chest(target_pos)
+			var target_xp = _defeat_enemy(target)
 			update_status("%s defeated! (+%d XP)" % [target_name, target_xp])
-			Global.stats.xp += target_xp
 			check_victory()
 
 	await get_tree().create_timer(0.8).timeout
@@ -492,6 +868,8 @@ func find_nearest_player(enemy: CombatUnit) -> CombatUnit:
 	for p in player_units:
 		if not is_instance_valid(p) or p.current_hp <= 0:
 			continue
+		if p.has_status("invisible"):
+			continue
 		var d = enemy.grid_pos.distance_to(p.grid_pos)
 		if d < min_dist:
 			min_dist = d
@@ -514,8 +892,9 @@ func get_unit_at_position(pos: Vector2i) -> CombatUnit:
 
 func check_victory():
 	if enemies.size() == 0:
-		if player_units.size() > 0:
-			Global.stats.current_hp = player_units[0].current_hp
+		var hero := _hero_unit()
+		if hero:
+			Global.stats.current_hp = hero.current_hp
 		# Check if there are loot chests to collect
 		var has_loot = false
 		for child in get_children():
@@ -530,7 +909,7 @@ func check_victory():
 			update_status("Victory! Press Enter to continue.")
 
 func check_defeat():
-	if player_units.size() == 0:
+	if _hero_unit() == null:
 		current_state = CombatState.COMBAT_LOST
 		update_status("Defeat! Press Enter to continue.")
 
@@ -542,9 +921,9 @@ func drop_loot_chest(pos: Vector2i):
 	var roll = randi_range(1, 100)
 	if roll <= 20: chest.item = "dagger"
 	elif roll <= 40: chest.item = "sword"
-	elif roll <= 60: chest.item = "shield"
+	elif roll <= 60: chest.item = "small_shield"
 	elif roll <= 80: chest.item = "bow"
-	elif roll <= 90: chest.item = "ring"
+	elif roll <= 90: chest.item = "ring_of_protection"
 	add_child(chest)
 
 func collect_chest_at_position(pos: Vector2i) -> bool:
@@ -552,7 +931,7 @@ func collect_chest_at_position(pos: Vector2i) -> bool:
 		if child is LootChest and child.grid_pos == pos:
 			var loot_text = "%d gold" % child.gold
 			if child.item:
-				loot_text += " and a %s" % child.item
+				loot_text += " and a %s" % Global.get_item_name(child.item)
 				Global.inventory.add_item(child.item, 1)
 			Global.inventory.gold += child.gold
 			update_status("Collected: %s!" % loot_text)
@@ -602,6 +981,9 @@ class CombatUnit extends Node2D:
 	var attack_range: int = 1
 	var xp_value: int = 0
 	var sprite_path: String = ""
+	var is_hero: bool = false
+	var pending_actions: int = 0
+	var statuses: Dictionary = {}
 
 	var hp_bar: ColorRect
 
@@ -644,8 +1026,28 @@ class CombatUnit extends Node2D:
 		current_hp -= damage
 		update_hp_bar()
 
+	func heal(amount: int):
+		current_hp = mini(max_hp, current_hp + amount)
+		update_hp_bar()
+
+	func add_status(status_name: String, turns: int, power: int = 0):
+		statuses[status_name] = {"turns": maxi(1, turns), "power": power}
+
+	func has_status(status_name: String) -> bool:
+		return statuses.has(status_name)
+
+	func status_power(status_name: String) -> int:
+		return int(statuses.get(status_name, {}).get("power", 0))
+
+	func is_undead() -> bool:
+		var lower := unit_name.to_lower()
+		for word in ["skeleton", "lich", "ghost", "zombie", "mummy", "vampire", "wraith", "spectre", "undead", "corpse", "phantom"]:
+			if word in lower:
+				return true
+		return false
+
 	func update_hp_bar():
-		var ratio = float(current_hp) / float(max_hp)
+		var ratio = clampf(float(current_hp) / float(max_hp), 0.0, 1.0)
 		hp_bar.size.x = 28 * ratio
 		if ratio > 0.6: hp_bar.color = Color.GREEN
 		elif ratio > 0.3: hp_bar.color = Color.YELLOW

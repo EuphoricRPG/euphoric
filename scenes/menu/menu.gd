@@ -45,11 +45,12 @@ var save_data = {}
 var tick_sound: AudioStreamPlayer
 
 func _ready():
+	# The menu owns its own music; stop anything left over from gameplay.
+	Audio.stop_music()
+
 	# Setup audio
 	tick_sound = AudioStreamPlayer.new()
 	add_child(tick_sound)
-	# You'll need to load your tick sound file here
-	# tick_sound.stream = preload("res://audio/tick.ogg")
 	
 	# Initialize save slot buttons
 	setup_save_slots()
@@ -261,6 +262,7 @@ func _on_new_game_pressed():
 	# Here you would typically show a save slot selection for new game
 	# or go directly to character creation
 	print("Starting new game...")
+	Global.reset_session()
 	get_tree().change_scene_to_file("res://scenes/char_gen/char_gen.tscn")
 
 func _on_continue_pressed():
