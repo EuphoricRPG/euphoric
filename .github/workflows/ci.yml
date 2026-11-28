@@ -1,0 +1,73 @@
+name: "Godot CI"
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: 4.6
+  PROJECT_PATH: .
+
+concurrency:
+  group: godot-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Headless Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    container:
+      image: barichello/godot-ci:4.6
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Import Project
+        run: |
+          godot --headless --path "$PROJECT_PATH" --import
+
+      - name: Run Test Scenes
+        run: |
+          set -uo pipefail
+
+          failed=0
+          results=""
+
+          for scene in test/*_test.tscn; do
+            # Only scripted scenes are automated headless tests. Visual scenes
+            # such as all_tiles_test.tscn have no script and never quit.
+            if ! grep -q '^script = ' "$scene"; then
+              echo "::notice::Skipping ${scene} (no script; not a headless test)"
+              continue
+            fi
+
+            echo "::group::Running ${scene}"
+
+            if timeout 180 godot --headless --path "$PROJECT_PATH" "res://${scene}"; then
+              results="${results}| \`${scene}\` | ✅ passed |"$'\n'
+            else
+              status=$?
+              results="${results}| \`${scene}\` | ❌ failed (exit ${status}) |"$'\n'
+              echo "::error file=${scene}::Headless test scene ${scene} failed (exit ${status})"
+              failed=1
+            fi
+
+            echo "::endgroup::"
+          done
+
+          {
+            echo "## Godot CI — headless tests"
+            echo
+            echo "| Test scene | Result |"
+            echo "| --- | --- |"
+            printf '%s' "$results"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          exit "$failed"
