@@ -216,6 +216,7 @@ func _move_selection(delta: int) -> void:
 	if entries.is_empty():
 		return
 	selected = (selected + delta + entries.size()) % entries.size()
+	_render_list()
 	_render_detail()
 
 func _refresh() -> void:

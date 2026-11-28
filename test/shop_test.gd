@@ -35,6 +35,12 @@ func _npc_at(village: Node, clean_name: String) -> Node:
 				return child
 	return null
 
+func _press_ui(ui_node: Node, action: String) -> void:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = true
+	ui_node._input(event)
+
 func _can_reach(tm: TileMapLayer, target: Vector2i) -> bool:
 	var start := tm.local_to_map(tm.to_local(Vector2(432, 720)))
 	var seen := {start: true}
@@ -123,6 +129,13 @@ func _run() -> void:
 	ui.open("eldoria_armory")
 	check(ui.is_open(), "Shop UI opens")
 	check(ui.mode == "buy", "Shop UI starts in buy mode")
+	check(ui.selected == 0, "Shop UI starts on the first item")
+	check(str(ui.list_container.get_child(1).text).begins_with("> "), "First item is marked as selected")
+	_press_ui(ui, "ui_down")
+	check(ui.selected == 1, "Down moves the shop selection")
+	check(not str(ui.list_container.get_child(1).text).begins_with("> "), "Previous item loses the selection marker")
+	check(str(ui.list_container.get_child(2).text).begins_with("> "), "Next item gains the selection marker")
+	check(str(ui.detail_label.text).contains(Global.get_item_name(str(ui.entries[1]))), "Detail pane follows the selection")
 	ui._toggle_mode()
 	check(ui.mode == "sell", "Tab switches to sell mode at the armory")
 	ui.close()
