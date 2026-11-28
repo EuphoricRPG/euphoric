@@ -114,7 +114,7 @@ both reagents are present. That is the whole point of the ordered ritual.
 
 | Spell | Words | Reagents | Effect | Context |
 | --- | --- | --- | --- | --- |
-| **An Sanct** | An Sanct | Sulfurous Ash, Blood Moss | Unlock | field |
+| **An Sanct** | An Sanct | Sulfurous Ash, Blood Moss | Unlock (not yet implemented) | field |
 | **An Xen Corp** | An Xen Corp | Garlic, Sulfurous Ash | Turn undead (12 dmg) | combat |
 | **In Wis** | In Wis | Nightshade | Locate | field |
 | **Kal Xen** | Kal Xen | Spider Silk, Mandrake Root | Summon wolf | combat |
@@ -148,7 +148,7 @@ both reagents are present. That is the whole point of the ordered ritual.
 | --- | --- | --- | --- | --- |
 | **An Ex Por** | An Ex Por | Sulfurous Ash, Blood Moss, Garlic | Lock | field |
 | **In Bry** | In Bry | Blood Moss, Spider Silk, Sulfurous Ash | Damage: 8 dmg, radius 2, poison 2t | combat |
-| **In Ex Por** | In Ex Por | Sulfurous Ash, Blood Moss | Unlock | field |
+| **In Ex Por** | In Ex Por | Sulfurous Ash, Blood Moss | Unlock (not yet implemented) | field |
 | **In Zu** | In Zu | Garlic, Nightshade, Spider Silk | Sleep (3t) | combat |
 | **Rel Tym** | Rel Tym | Sulfurous Ash, Mandrake Root, Blood Moss | Extra action | combat |
 | **Vas Mani** | Vas Mani | Ginseng, Sulfurous Ash, Mandrake Root | Heal 30 | field / combat |

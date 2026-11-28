@@ -100,10 +100,13 @@ func _check_behavior() -> void:
 	# Neutral wanderers move, but do not beeline toward the hero.
 	var wanderer = _make_gump("wolf", Vector2i(2, 2), 30.0)
 	wanderer.age = 2.0
-	var start_cell: Vector2i = wanderer.cell
+	var moved := false
 	for _i in range(6):
+		var before_step: Vector2i = wanderer.cell
 		wanderer._step()
-	_check(wanderer.cell != start_cell, "neutral gump meanders")
+		if wanderer.cell != before_step:
+			moved = true
+	_check(moved, "neutral gump meanders")
 	_check(_manager.is_cell_walkable(wanderer.cell), "neutral gump stays on walkable cells")
 
 	# Evil creatures close the distance when the hero is within aggro range.
@@ -191,6 +194,7 @@ func _make_gump(enemy_id: String, cell: Vector2i, lifespan: float) -> Node2D:
 		_manager.aggro_range
 	)
 	_manager.add_child(gump)
+	_manager._gumps.append(gump)
 	gump.caught_player.connect(_manager._on_gump_caught)
 	gump.expired.connect(_manager._on_gump_expired)
 	return gump

@@ -100,9 +100,17 @@ func _run() -> void:
 	# Save round trip preserves known spells and prepared charges.
 	prepare_correct("mani")
 	var snapshot: Dictionary = Magic.to_dict()
+	Magic.prepared.clear()
 	Magic.from_dict(snapshot)
 	check(Magic.prepared_for("mani") == 1, "save round trip keeps prepared Mani")
 	check(Magic.knows_spell("an_nox"), "save round trip keeps known spells")
+
+	# Loading an ordinary save must not replenish an empty reagent satchel.
+	var saved_items: Dictionary = Global.inventory.items.duplicate(true)
+	Global.inventory.items.clear()
+	Magic.from_dict(Magic.to_dict())
+	check(Global.inventory.items.is_empty(), "save load preserves an empty reagent satchel")
+	Global.inventory.items = saved_items
 
 	# UI construction and open/close should not crash.
 	var ui := SpellbookUI.new()
@@ -173,8 +181,11 @@ func _run() -> void:
 			combat.current_state = CombatSystem.CombatState.WAITING_FOR_ACTION
 			combat.attack_cursor_position = enemy.grid_pos
 			combat.cast_spell("grav_por", enemy.grid_pos)
+			# The cast resolves before its animation await. Capture the result
+			# now; a lethal hit queue-frees the enemy before the next frame.
+			var hp_after_cast: int = enemy.current_hp if is_instance_valid(enemy) else 0
 			await get_tree().process_frame
-			check(enemy.current_hp < hp_before, "combat spell damages an enemy")
+			check(hp_after_cast < hp_before, "combat spell damages an enemy")
 			check(Magic.prepared_for("grav_por") == 0, "combat cast consumes the charge")
 		await get_tree().create_timer(1.5).timeout
 		combat_root.queue_free()

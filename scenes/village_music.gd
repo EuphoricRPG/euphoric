@@ -1,7 +1,6 @@
-# village_music.gd - Extended with fog of war support
+# village_music.gd - Scene music plus fog-of-war notification.
 extends TileMapLayer
 
-var bg_music := AudioStreamPlayer.new()
 @export var source: AudioStream = null
 @export var source_comment: String = ""
 @export var enable_fog_of_war: bool = true
@@ -9,11 +8,8 @@ var bg_music := AudioStreamPlayer.new()
 
 func _ready():
 	if source:
-		bg_music.stream = source
-		bg_music.autoplay = true
-		source.loop = true
-		add_child(bg_music)
-	
+		Audio.play_music(source)
+
 	# FogOfWar is managed as a singleton on Camera2D — see scenes/fog_of_war.gd
 	if enable_fog_of_war and FogOfWar.instance:
 		FogOfWar.instance.call_deferred("refresh_for_new_scene")

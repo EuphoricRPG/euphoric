@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Euphoric · Content Forge</title>
+  <meta name="description" content="Local editors for Euphoric weapons, dialog trees, and monsters.">
+  <link rel="icon" href="../../euphoric.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/forge.css">
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+
+  <header class="app-header">
+    <a class="brand" href="#" aria-label="Euphoric Content Forge home" data-home>
+      <span class="brand__mark" aria-hidden="true"><span>E</span></span>
+      <span class="brand__copy">
+        <span class="brand__title">Euphoric</span>
+        <span class="brand__sub">Content Forge</span>
+      </span>
+    </a>
+
+    <nav class="app-tabs" aria-label="Content editors" role="tablist">
+      <button class="app-tab" type="button" role="tab" data-tool="weapons" aria-selected="true">
+        <span class="app-tab__icon" data-icon="sword"></span>
+        <span>Weapons</span>
+        <kbd>1</kbd>
+      </button>
+      <button class="app-tab" type="button" role="tab" data-tool="dialogs" aria-selected="false">
+        <span class="app-tab__icon" data-icon="branch"></span>
+        <span>Dialog Trees</span>
+        <kbd>2</kbd>
+      </button>
+      <button class="app-tab" type="button" role="tab" data-tool="monsters" aria-selected="false">
+        <span class="app-tab__icon" data-icon="monster"></span>
+        <span>Monsters</span>
+        <kbd>3</kbd>
+      </button>
+    </nav>
+
+    <div class="header-meta">
+      <span class="header-meta__dot" aria-hidden="true"></span>
+      <span>Local workspace</span>
+    </div>
+  </header>
+
+  <main id="tool-host" class="tool-host"></main>
+
+  <footer class="app-footer">
+    <span>Euphoric content pipeline</span>
+    <span class="app-footer__sep" aria-hidden="true"></span>
+    <span>JSON in · JSON out · No build step</span>
+    <a class="app-footer__link" href="README.md" target="_blank" rel="noreferrer">Schema reference</a>
+  </footer>
+
+  <div id="modal-root"></div>
+  <div id="toast-root" aria-live="polite"></div>
+
+  <noscript>
+    <p class="noscript">The Content Forge needs JavaScript enabled to run.</p>
+  </noscript>
+
+  <script src="js/data.js"></script>
+  <script src="js/seed-data.js"></script>
+  <script src="js/sprite-manifest.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/weapons.js"></script>
+  <script src="js/monsters.js"></script>
+  <script src="js/dialogs.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

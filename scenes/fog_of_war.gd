@@ -19,7 +19,7 @@ const REMEMBERED_LEVEL = 1
 
 # --- Internal state ---
 var tilemap: TileMapLayer = null
-var hero: CharacterBody2D = null
+var hero: Node2D = null
 var last_hero_grid_pos: Vector2i = Vector2i(-999, -999)
 
 var dither_textures: Array[ImageTexture] = []
@@ -27,6 +27,9 @@ var dither_textures: Array[ImageTexture] = []
 var fog_sprites: Dictionary = {}
 # grid_pos -> true (ever seen, persists across moves and scene changes)
 var revealed_tiles: Dictionary = {}
+# scene path -> its own revealed_tiles dictionary
+var revealed_by_map: Dictionary = {}
+var current_map_key: String = ""
 # Pool of reusable sprite nodes
 var sprite_pool: Array[Sprite2D] = []
 
@@ -57,6 +60,21 @@ func find_references():
 	if not hero:
 		hero = get_tree().current_scene.get_node_or_null("Hero/hero")
 	tilemap = get_tree().current_scene.get_node_or_null("TileMapLayer")
+	_ensure_reveal_cache()
+
+
+func _ensure_reveal_cache() -> void:
+	var key := ""
+	if is_instance_valid(tilemap) and get_tree() and get_tree().current_scene:
+		key = get_tree().current_scene.scene_file_path
+	if key == "":
+		key = "unknown_map"
+	if key == current_map_key:
+		return
+	current_map_key = key
+	if not revealed_by_map.has(key):
+		revealed_by_map[key] = {}
+	revealed_tiles = revealed_by_map[key]
 
 func cache_map_bounds():
 	var cells = tilemap.get_used_cells()

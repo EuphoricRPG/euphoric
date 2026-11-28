@@ -12,6 +12,9 @@ signal magic_changed
 
 const SPELL_PATH := "res://data/spells.json"
 const REGEN_SECONDS := 10.0
+# Field effects that still need real world interactions. Reject them before
+# cast() spends a prepared charge and MP on a message-only result.
+const UNIMPLEMENTED_EFFECTS := ["unlock", "lock", "wind", "gate", "descend", "ascend"]
 
 var spell_db: Dictionary = {}
 var spells: Dictionary = {}
@@ -380,6 +383,9 @@ func can_cast(spell_id: String, context: Dictionary = {}) -> Dictionary:
 		return {"ok": false, "message": "%s has no use in battle." % str(spell.get("name", spell_id))}
 	if not in_combat and not bool(spell.get("field", false)):
 		return {"ok": false, "message": "%s can only be cast in battle." % str(spell.get("name", spell_id))}
+	var effect_type := str(spell.get("effect", {}).get("type", ""))
+	if effect_type in UNIMPLEMENTED_EFFECTS:
+		return {"ok": false, "message": "%s has nothing to act on here yet." % str(spell.get("name", spell_id))}
 	var circle := int(spell.get("circle", 1))
 	if Global.stats.current_mp < circle:
 		return {"ok": false, "message": "Not enough magical power (%d/%d)." % [Global.stats.current_mp, circle]}
@@ -423,8 +429,14 @@ func apply_field_effect(result: Dictionary) -> Dictionary:
 			Global.stats.current_hp = mini(Global.stats.max_hp, Global.stats.current_hp + power)
 			message = "Warmth returns. You recover %d health." % (Global.stats.current_hp - before)
 		"resurrect":
-			Global.stats.current_hp = Global.stats.max_hp
-			message = "The rite restores you completely. Death will have to wait."
+			var fallen := _first_fallen_companion()
+			if not fallen.is_empty():
+				var revived_name := str(fallen.get("name", "Your companion"))
+				Party.set_member_hp(str(fallen.get("id", "")), int(fallen.get("max_hp", 1)))
+				message = "%s breathes again. The rite calls them back." % revived_name
+			else:
+				Global.stats.current_hp = Global.stats.max_hp
+				message = "The rite restores you completely. Death will have to wait."
 		"cure":
 			message = "The poison loosens its grip and fades from your blood."
 		"awaken":
@@ -457,6 +469,13 @@ func apply_field_effect(result: Dictionary) -> Dictionary:
 	magic_changed.emit()
 	return {"ok": true, "message": message, "effect": effect}
 
+func _first_fallen_companion() -> Dictionary:
+	for member in Party.members:
+		if int(member.get("hp", 0)) <= 0:
+			return member
+	return {}
+
+
 func _reveal(radius: int) -> void:
 	if FogOfWar.instance == null:
 		return
@@ -475,6 +494,7 @@ func to_dict() -> Dictionary:
 	}
 
 func from_dict(data: Dictionary) -> void:
+	var is_legacy_state := not data.has("initialized")
 	prepared.clear()
 	known_spells.clear()
 	var known_raw = data.get("known", [])
@@ -490,7 +510,9 @@ func from_dict(data: Dictionary) -> void:
 	initialized = true
 	if known_spells.is_empty():
 		refresh_known_for_stats()
-	if not _has_any_reagent():
+	# Only migrate saves that predate magic persistence. An ordinary save with
+	# an empty satchel must stay empty.
+	if is_legacy_state and not _has_any_reagent():
 		grant_starting_reagents()
 	prepared_changed.emit()
 	known_changed.emit()

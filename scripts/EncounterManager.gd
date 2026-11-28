@@ -192,10 +192,16 @@ func _find_spawn_cell() -> Vector2i:
 	for _attempt in range(48):
 		var angle := _rng.randf_range(0.0, TAU)
 		var distance := _rng.randi_range(min_distance, max_distance)
-		var candidate := origin + Vector2i(
+		var offset := Vector2i(
 			int(round(cos(angle) * distance)),
 			int(round(sin(angle) * distance))
 		)
+		# Rounding can pull a diagonal offset inside the requested ring; check
+		# the rounded cell rather than the pre-rounded distance.
+		var distance_sq := offset.x * offset.x + offset.y * offset.y
+		if distance_sq < min_distance * min_distance or distance_sq > max_distance * max_distance:
+			continue
+		var candidate := origin + offset
 		if _is_cell_available(candidate):
 			return candidate
 
