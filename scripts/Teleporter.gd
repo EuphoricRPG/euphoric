@@ -18,9 +18,20 @@ func _ready():
 	print ("Teleporter ", teleporter_id, " -> ", destination_id)
 
 func _input(event):
+	# Hidden scenes stay in the tree during combat. Their portals must not
+	# consume input or move the hero while another scene owns the screen.
+	if not _owns_current_scene():
+		return
 	if player_in_range and player and destination_id and (auto_teleport or event.is_action_pressed("interact")):
 
 		teleport_player(player)
+
+
+func _owns_current_scene() -> bool:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return false
+	return scene == self or scene.is_ancestor_of(self)
 
 func _on_body_entered(body):
 	if body.name == "hero":
@@ -57,6 +68,9 @@ func teleport_player(player_node):
 		destination = parent_node.get_node(destination_id)
 	# another map is specified
 	if target_scene:
+		# Do not let a scene-owned loop continue under the destination. The
+		# destination starts its own track (if it has one) in _ready.
+		Audio.stop_music()
 		var old_scene = get_tree().current_scene
 		var new_scene = load(target_scene).instantiate()
 		get_tree().root.add_child(new_scene)

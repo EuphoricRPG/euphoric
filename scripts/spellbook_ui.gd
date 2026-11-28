@@ -19,6 +19,8 @@ var panel: Panel
 var title_label: Label
 var status_label: Label
 var list_container: VBoxContainer
+var list_scroll: ScrollContainer
+var selected_row: Control
 var detail_label: RichTextLabel
 var footer_label: Label
 
@@ -32,6 +34,11 @@ func _ready() -> void:
 	layer = 50
 	_build_ui()
 	root.visible = false
+
+
+func _on_magic_changed() -> void:
+	if is_open():
+		_refresh_status_text()
 
 func is_open() -> bool:
 	return root != null and root.visible
@@ -119,6 +126,7 @@ func _build_ui() -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	main.add_child(scroll)
+	list_scroll = scroll
 	list_container = VBoxContainer.new()
 	list_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list_container.add_theme_constant_override("separation", 2)
@@ -147,6 +155,8 @@ func _build_ui() -> void:
 	footer_label.add_theme_font_size_override("font_size", 16)
 	footer_label.add_theme_color_override("font_color", Color(0.7, 0.7, 0.65))
 	column.add_child(footer_label)
+	if not Magic.magic_changed.is_connected(_on_magic_changed):
+		Magic.magic_changed.connect(_on_magic_changed)
 
 func _input(event: InputEvent) -> void:
 	if not is_open():
@@ -204,18 +214,30 @@ func _refresh_spells() -> void:
 	selected = clampi(selected, 0, maxi(0, entries.size() - 1))
 	_render()
 
-func _render() -> void:
+func _refresh_status_text() -> void:
 	if status_label:
 		status_label.text = "Satchel %d/%d   MP %d/%d" % [
 			Magic.prepared_count(), Magic.capacity(),
 			Global.stats.current_mp, Global.stats.max_mp
 		]
+
+
+func _render() -> void:
+	_refresh_status_text()
 	_clear(list_container)
+	selected_row = null
 	if state == "ritual":
 		_render_ritual()
 	else:
 		_render_spells()
 	_render_detail()
+	_scroll_selected_into_view()
+
+
+func _scroll_selected_into_view() -> void:
+	await get_tree().process_frame
+	if is_open() and is_instance_valid(list_scroll) and is_instance_valid(selected_row):
+		list_scroll.ensure_control_visible(selected_row)
 
 func _render_spells() -> void:
 	var heading := Label.new()
@@ -254,6 +276,8 @@ func _render_spells() -> void:
 		label.add_theme_font_size_override("font_size", 19)
 		label.add_theme_color_override("font_color", Color.YELLOW if i == selected else Color(0.88, 0.88, 0.82))
 		list_container.add_child(label)
+		if i == selected:
+			selected_row = label
 	if mode == "field":
 		footer_label.text = "↑↓ select   Enter prepare   C cast   Esc close    Satchel %d/%d" % [
 			Magic.prepared_count(), Magic.capacity()
@@ -281,6 +305,8 @@ func _render_ritual() -> void:
 		label.add_theme_font_size_override("font_size", 17)
 		label.add_theme_color_override("font_color", Color.YELLOW if i == selected else Color(0.88, 0.88, 0.82))
 		list_container.add_child(label)
+		if i == selected:
+			selected_row = label
 	footer_label.text = "↑↓ choose step   Enter perform   Esc abandon the rite"
 
 # --- Detail pane ---

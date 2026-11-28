@@ -26,8 +26,8 @@ func load_json(path: String) -> Dictionary:
 
 # --- Spawn NPCs in a village scene ---
 func spawn_village_npcs(village_name: String, parent: Node) -> void:
-	const grid_size = 32
-	const half_grid_size:int = int(grid_size / 2.0)
+	var grid_size: int = GameConstants.GRID_SIZE
+	var half_grid_size: int = int(grid_size / 2.0)
 	if not npc_data.has(village_name):
 		push_warning("Village not found in JSON: %s" % village_name)
 		return
@@ -41,7 +41,7 @@ func spawn_village_npcs(village_name: String, parent: Node) -> void:
 		return
 	
 	# Valid tile IDs for NPC spawning (walkable tiles)
-	var valid_tiles = [4, 5, 22, 24]
+	var valid_tiles = GameConstants.NPC_SPAWN_TILES
 	
 	# Track occupied tile positions
 	var occupied_tiles: Array[Vector2i] = []
@@ -53,7 +53,17 @@ func spawn_village_npcs(village_name: String, parent: Node) -> void:
 	var offset_x: int = int(float(num_x) / 2)
 	var offset_y: int = int(float(num_y) / 2)
 	
-	for npc_info in npc_data[village_name]:
+	# Place fixed-position NPCs first so random spawns can never occupy a spot
+	# that an authored keeper or quest giver needs.
+	var npc_entries: Array = []
+	var random_entries: Array = []
+	for entry in npc_data[village_name]:
+		if entry is Dictionary and entry.has("location"):
+			npc_entries.append(entry)
+		else:
+			random_entries.append(entry)
+	npc_entries.append_array(random_entries)
+	for npc_info in npc_entries:
 		# A companion who has already joined should not be standing around in
 		# the village when the player returns.
 		if Party.has_member_from(village_name, npc_info):

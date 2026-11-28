@@ -134,8 +134,15 @@ func _run() -> void:
 	check(Global.inventory.has_item("moonstone_charm"), "grove altar grants the Moonstone Charm")
 	check(Global.inventory.has_item("mandrake_root", 2), "grove altar grants reagents")
 	check(Global.inventory.gold == gold_before + 100, "grove altar grants gold")
+	var charm_after_first := int(Global.inventory.items.get("moonstone_charm", 0))
+	var mandrake_after_first := int(Global.inventory.items.get("mandrake_root", 0))
+	var nightshade_after_first := int(Global.inventory.items.get("nightshade", 0))
+	var gold_after_first := Global.inventory.gold
 	village.call("_on_altar_entered", hero)
-	check(Global.inventory.has_item("moonstone_charm", 1), "grove altar cannot be looted twice")
+	check(int(Global.inventory.items.get("moonstone_charm", 0)) == charm_after_first, "grove altar cannot grant a second charm")
+	check(int(Global.inventory.items.get("mandrake_root", 0)) == mandrake_after_first, "grove altar cannot grant more mandrake")
+	check(int(Global.inventory.items.get("nightshade", 0)) == nightshade_after_first, "grove altar cannot grant more nightshade")
+	check(Global.inventory.gold == gold_after_first, "grove altar cannot grant gold twice")
 
 	check(Global.get_item_name("moonstone_charm") == "Moonstone Charm", "Moonstone Charm is in the item data")
 

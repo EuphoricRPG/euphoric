@@ -57,6 +57,8 @@ static func build_frames(
 	var image := texture.get_image()
 	if image == null:
 		return frames
+	if image.get_format() != Image.FORMAT_RGBA8:
+		image.convert(Image.FORMAT_RGBA8)
 
 	if not frames.has_animation(animation):
 		frames.add_animation(animation)

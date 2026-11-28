@@ -153,5 +153,16 @@ func _run() -> void:
 		combat_root.queue_free()
 		await get_tree().process_frame
 
+	# Dismissal returns player-assigned gear; re-recruiting restores only the
+	# companion's own starter loadout, so no second bow appears in the bag.
+	var bows_before := int(Global.inventory.items.get("bow", 0))
+	Party.dismiss(rusk_id)
+	check(Global.inventory.has_item("silver_sword"), "dismissal returns player-assigned gear")
+	check(int(Global.inventory.items.get("bow", 0)) == bows_before, "dismissal keeps innate gear with the NPC")
+	var rejoin: Dictionary = Party.join_npc(rusk, "valewind")
+	check(bool(rejoin.get("ok", false)), "dismissed companion can rejoin")
+	check(Party.member_weapon(Party.members.back()) == "", "rejoining does not recreate starter gear already in the bag")
+	check(int(Global.inventory.items.get("bow", 0)) == bows_before, "rejoining does not duplicate the starter bow")
+
 	Party.reset()
 	check(Party.members.is_empty(), "test cleans up the party")

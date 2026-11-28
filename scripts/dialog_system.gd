@@ -459,7 +459,7 @@ func _append_party_chimes(question: String, npc_data: Dictionary) -> void:
 func get_npc_response(npc_data: Dictionary, question: String) -> String:
 	# Direct key matches
 	var block_list = ['OPEN', 'LOCATION', 'CLEAN_NAME', 'AGE', 'SPRITE', 'SHOP']
-	if npc_data.has(question) and question not in block_list:
+	if npc_data.has(question) and question not in block_list and npc_data[question] is String:
 		return npc_data[question]
 	question = question.to_upper()
 	# Handle common variations and synonyms-

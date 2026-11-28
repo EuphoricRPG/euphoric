@@ -348,12 +348,26 @@ func _tick_unit_statuses(unit: CombatUnit) -> bool:
 	return skipped
 
 func start_turn():
+	if current_state == CombatState.COMBAT_WON or current_state == CombatState.COMBAT_LOST or current_state == CombatState.LOOTING:
+		return
+	if initiative_order.is_empty():
+		return
+	# A spellbook left open across the end of a turn must not let the next
+	# actor's turn be driven by the previous caster.
+	if spellbook_ui and spellbook_ui.is_open():
+		spellbook_ui.close()
 	if current_unit_index >= initiative_order.size():
 		current_unit_index = 0
 	current_unit = initiative_order[current_unit_index]
 	if not is_instance_valid(current_unit) or current_unit.current_hp <= 0:
 		next_turn()
 		return
+	if current_unit.is_summon:
+		current_unit.summon_turns -= 1
+		if current_unit.summon_turns <= 0:
+			_expire_summon(current_unit)
+			start_turn()
+			return
 	var skipped := _tick_unit_statuses(current_unit)
 	if current_state == CombatState.COMBAT_WON or current_state == CombatState.COMBAT_LOST:
 		return
@@ -410,6 +424,11 @@ func _input(event):
 		if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel"):
 			combat_ended.emit(current_state == CombatState.COMBAT_WON)
 		return
+	# Looting is a victory state, not a unit turn. In particular, poison can
+	# kill the last enemy while current_unit still points at that enemy.
+	if current_state == CombatState.LOOTING:
+		handle_looting_input(event)
+		return
 	if not current_unit or not current_unit.is_player:
 		return
 	match current_state:
@@ -419,8 +438,6 @@ func _input(event):
 			handle_attack_targeting(event)
 		CombatState.SELECTING_SPELL_TARGET:
 			handle_spell_targeting(event)
-		CombatState.LOOTING:
-			handle_looting_input(event)
 
 func handle_action_input(event):
 	if event.is_action_pressed("move_up"):
@@ -525,13 +542,16 @@ func _targeting_range() -> int:
 # --- Spell casting ---
 
 func _on_spell_chosen(spell_id: String) -> void:
+	if not is_instance_valid(current_unit) or not current_unit.is_player:
+		return
 	var spell: Dictionary = Magic.get_spell(spell_id)
 	if spell.is_empty():
 		return
 	var effect: Dictionary = spell.get("effect", {})
 	var target := str(effect.get("target", "self"))
+	var effect_type := str(effect.get("type", ""))
 	pending_spell = spell_id
-	if target == "enemy":
+	if target == "enemy" or effect_type == "blink":
 		start_spell_targeting(spell)
 	else:
 		cast_spell(spell_id, current_unit.grid_pos)
@@ -542,7 +562,12 @@ func start_spell_targeting(spell: Dictionary) -> void:
 	var effect: Dictionary = spell.get("effect", {})
 	spell_target_range = maxi(1, int(effect.get("range", 4)))
 	var nearest := find_nearest_enemy(current_unit)
-	attack_cursor_position = nearest.grid_pos if nearest else current_unit.grid_pos
+	# Blink is aimed at empty ground, so start the cursor on the caster.
+	var ground_target := str(effect.get("type", "")) == "blink"
+	if ground_target or nearest == null:
+		attack_cursor_position = current_unit.grid_pos
+	else:
+		attack_cursor_position = nearest.grid_pos
 	update_cursor_position()
 	update_status("Cast %s — select target (range %d), Enter to cast, ESC to cancel." % [
 		str(spell.get("name", "")), spell_target_range
@@ -566,6 +591,18 @@ func handle_spell_targeting(event: InputEvent) -> void:
 		update_status("%s's turn! Arrows move, A attack, M magic, ESC skip." % current_unit.unit_name)
 
 func execute_spell_target() -> void:
+	var spell: Dictionary = Magic.get_spell(pending_spell)
+	var effect: Dictionary = spell.get("effect", {})
+	if str(effect.get("type", "")) == "blink":
+		var range := maxi(1, int(effect.get("range", spell_target_range)))
+		var error := _blink_destination_error(attack_cursor_position, range)
+		if error != "":
+			update_status(error)
+			return
+		var blink_id := pending_spell
+		pending_spell = ""
+		cast_spell(blink_id, attack_cursor_position)
+		return
 	var target := get_unit_at_position(attack_cursor_position)
 	if target == null:
 		update_status("No target there!")
@@ -580,7 +617,27 @@ func execute_spell_target() -> void:
 	pending_spell = ""
 	cast_spell(spell_id, attack_cursor_position)
 
+
+func _blink_destination_error(pos: Vector2i, range: int) -> String:
+	if pos.x < 0 or pos.x >= GRID_WIDTH or pos.y < 0 or pos.y >= GRID_HEIGHT:
+		return "The blink would leave the field."
+	if current_unit == null or current_unit.grid_pos.distance_to(pos) > range:
+		return "That destination is out of range."
+	if is_position_occupied(pos):
+		return "The blink would land on occupied ground."
+	return ""
+
+
 func cast_spell(spell_id: String, target_pos: Vector2i) -> void:
+	# Validate blink ground before Magic.cast deducts a charge or MP.
+	var preview: Dictionary = Magic.get_spell(spell_id)
+	var preview_effect: Dictionary = preview.get("effect", {})
+	if str(preview_effect.get("type", "")) == "blink":
+		var range := maxi(1, int(preview_effect.get("range", spell_target_range)))
+		var error := _blink_destination_error(target_pos, range)
+		if error != "":
+			update_status(error)
+			return
 	pending_spell = ""
 	current_state = CombatState.ANIMATING
 	cursor.visible = false
@@ -632,6 +689,11 @@ func _apply_combat_effect(effect: Dictionary, target_pos: Vector2i) -> String:
 			recipient.heal(power)
 			return "restores %d health." % power
 		"resurrect":
+			for member in Party.members:
+				if int(member.get("hp", 0)) <= 0:
+					var revived := _revive_companion(member)
+					if revived != null:
+						return "calls %s back from the dark." % revived.unit_name
 			var recipient2 := current_unit if is_instance_valid(current_unit) else _hero_unit()
 			if recipient2 == null:
 				return "the dead are beyond this rite."
@@ -673,14 +735,14 @@ func _apply_combat_effect(effect: Dictionary, target_pos: Vector2i) -> String:
 					stripped += 1
 			return "enchantments fall from %d enemies." % stripped if stripped > 0 else "no enchantments answer."
 		"blink":
-			var new_pos := target_pos
-			if new_pos.x < 0 or new_pos.x >= GRID_WIDTH or new_pos.y < 0 or new_pos.y >= GRID_HEIGHT or is_position_occupied(new_pos):
-				return "the blink would land on occupied ground."
-			current_unit.grid_pos = new_pos
-			current_unit.position = Vector2(new_pos.x * GRID_SIZE, new_pos.y * GRID_SIZE)
+			var blink_error := _blink_destination_error(target_pos, maxi(1, int(effect.get("range", spell_target_range))))
+			if blink_error != "":
+				return blink_error
+			current_unit.grid_pos = target_pos
+			current_unit.position = Vector2(target_pos.x * GRID_SIZE, target_pos.y * GRID_SIZE)
 			return "the caster steps through the world."
 		"summon":
-			return _summon_ally(str(effect.get("summon", "wolf")))
+			return _summon_ally(str(effect.get("summon", "wolf")), int(effect.get("turns", 0)))
 		_:
 			return "the spell takes hold."
 
@@ -772,18 +834,80 @@ func find_nearest_enemy(from_unit: CombatUnit) -> CombatUnit:
 			nearest = enemy
 	return nearest
 
-func _summon_ally(kind: String) -> String:
+func _expire_summon(unit: CombatUnit) -> void:
+	if not is_instance_valid(unit):
+		return
+	var expired_name := unit.unit_name
+	player_units.erase(unit)
+	initiative_order.erase(unit)
+	if current_unit == unit:
+		current_unit = null
+	unit.queue_free()
+	update_initiative_display()
+	update_status("%s fades from the field." % expired_name)
+
+
+func _find_free_cell_near(origin: Vector2i) -> Vector2i:
+	for offset in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1)]:
+		var pos: Vector2i = origin + offset
+		if pos.x >= 0 and pos.x < GRID_WIDTH and pos.y >= 0 and pos.y < GRID_HEIGHT and not is_position_occupied(pos):
+			return pos
+	return Vector2i(-1, -1)
+
+
+func _revive_companion(member: Dictionary) -> CombatUnit:
+	var origin := current_unit.grid_pos if is_instance_valid(current_unit) else Vector2i(3, 5)
+	var pos := _find_free_cell_near(origin)
+	if pos == Vector2i(-1, -1):
+		return null
+	var member_id := str(member.get("id", ""))
+	var weapon := Party.member_weapon(member)
+	var weapon_data := Global.get_item_data(weapon)
+	var revived := CombatUnit.new(
+		str(member.get("name", "Companion")),
+		true,
+		weapon,
+		str(member.get("sprite_path", ""))
+	)
+	revived.is_hero = false
+	revived.party_id = member_id
+	revived.max_hp = maxi(1, int(member.get("max_hp", 20)))
+	revived.current_hp = revived.max_hp
+	revived.attack_power = maxi(1, int(member.get("attack", 5))
+		+ int(weapon_data.get("damage", 0))
+		+ Party.member_equipment_bonus(member, "attack"))
+	revived.defense = maxi(0, int(member.get("defense", 2))
+		+ Party.member_equipment_bonus(member, "defense"))
+	revived.dex_modifier = int(member.get("dex", 0))
+	revived.hit_pct = int(member.get("hit", 70))
+	revived.dodge_pct = int(member.get("dodge", 5))
+	revived.attack_range = Party.member_attack_range(member)
+	revived.grid_pos = pos
+	revived.position = Vector2(pos.x * GRID_SIZE, pos.y * GRID_SIZE)
+	add_child(revived)
+	player_units.append(revived)
+	revived.initiative = randi_range(1, 20) + revived.dex_modifier
+	initiative_order.append(revived)
+	Party.set_member_hp(member_id, revived.current_hp)
+	update_initiative_display()
+	return revived
+
+
+func _summon_ally(kind: String, turns: int = 0) -> String:
 	var stats: Dictionary = {}
 	var unit_name := "Summoned Beast"
 	var sprite := "res://res/sprites/bestiary/wolf.png"
 	var weapon := "sword"
+	var caster := current_unit if is_instance_valid(current_unit) else _hero_unit()
 	if kind == "clone":
-		unit_name = "Mirror of %s" % Global.stats.player_name
-		sprite = "res://res/sprites/avatar.png"
-		weapon = Global.inventory.equipped.get("weapon", "sword")
+		if caster == null:
+			return "there is no caster to mirror."
+		unit_name = "Mirror of %s" % caster.unit_name
+		sprite = caster.sprite_path
+		weapon = caster.weapon_type
 		stats = {
-			"name": unit_name, "hp": Global.stats.max_hp, "attack": Global.stats.attack_power,
-			"defense": Global.stats.defense, "xp": 0
+			"name": unit_name, "hp": caster.max_hp, "attack": caster.attack_power,
+			"defense": caster.defense, "xp": 0, "dex": caster.dex_modifier
 		}
 	else:
 		stats = enemy_db.get(kind, {})
@@ -792,6 +916,8 @@ func _summon_ally(kind: String) -> String:
 		weapon = str(stats.get("weapon", weapon))
 	var ally := CombatUnit.new(unit_name, true, weapon, sprite)
 	ally.is_hero = false
+	ally.is_summon = turns > 0
+	ally.summon_turns = turns
 	ally.max_hp = int(stats.get("hp", int(stats.get("con", 4)) * 3))
 	ally.current_hp = ally.max_hp
 	ally.attack_power = int(stats.get("attack", stats.get("str", 4)))
@@ -799,7 +925,12 @@ func _summon_ally(kind: String) -> String:
 	ally.dex_modifier = int(stats.get("dex", 0))
 	ally.xp_value = 0
 	ally.attack_range = int(Global.get_item_data(weapon).get("range", 1))
-	var origin := current_unit.grid_pos
+	if kind == "clone" and caster != null:
+		ally.current_hp = maxi(1, caster.current_hp)
+		ally.hit_pct = caster.hit_pct
+		ally.dodge_pct = caster.dodge_pct
+		ally.attack_range = caster.attack_range
+	var origin := current_unit.grid_pos if is_instance_valid(current_unit) else (caster.grid_pos if caster != null else Vector2i(3, 5))
 	var placed := false
 	for offset in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, -1), Vector2i(1, 1)]:
 		var pos: Vector2i = origin + offset
@@ -1049,6 +1180,8 @@ class CombatUnit extends Node2D:
 	var party_id: String = ""
 	var pending_actions: int = 0
 	var statuses: Dictionary = {}
+	var is_summon: bool = false
+	var summon_turns: int = 0
 
 	var hp_bar: ColorRect
 
@@ -1088,6 +1221,7 @@ class CombatUnit extends Node2D:
 		hp_bar.position = Vector2(2, 2)
 		hp_bar.color = Color.GREEN if is_player else Color.ORANGE_RED
 		add_child(hp_bar)
+		update_hp_bar()
 
 		var label = Label.new()
 		label.text = unit_name

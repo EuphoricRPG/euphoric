@@ -1,10 +1,11 @@
-[gd_scene load_steps=8 format=4]
+[gd_scene load_steps=9 format=4]
 
 [ext_resource type="TileSet" path="res://res/euphoric-village.tres" id="1_tiles"]
 [ext_resource type="Script" path="res://scenes/settlement/maplegrove/maplegrove_map.gd" id="2_map"]
 [ext_resource type="Script" path="res://scenes/settlement/maplegrove/maplegrove.gd" id="3_village"]
 [ext_resource type="Script" path="res://scripts/Teleporter.gd" id="4_exit"]
 [ext_resource type="Script" path="res://scenes/villagers.gd" id="5_villagers"]
+[ext_resource type="Script" uid="uid://dhx4fxuyeonud" path="res://scenes/start.gd" id="6_start"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_exit"]
 size = Vector2(66, 64)
@@ -22,6 +23,7 @@ script = ExtResource("2_map")
 
 [node name="start" type="Node2D" parent="."]
 position = Vector2(784, 944)
+script = ExtResource("6_start")
 
 [node name="exit" type="Area2D" parent="." node_paths=PackedStringArray("teleporter_id")]
 position = Vector2(784, 1024)

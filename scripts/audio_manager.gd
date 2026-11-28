@@ -7,9 +7,20 @@ var _current_music: AudioStream = null
 
 
 func _ready() -> void:
+	_ensure_music_bus()
 	_music_player = AudioStreamPlayer.new()
 	_music_player.name = "MusicPlayer"
+	_music_player.bus = "Music"
 	add_child(_music_player)
+
+
+func _ensure_music_bus() -> void:
+	if AudioServer.get_bus_index("Music") != -1:
+		return
+	AudioServer.add_bus()
+	var index := AudioServer.bus_count - 1
+	AudioServer.set_bus_name(index, "Music")
+	AudioServer.set_bus_send(index, "Master")
 
 
 func play_music(stream: AudioStream, loop: bool = true) -> void:

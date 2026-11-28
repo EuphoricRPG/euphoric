@@ -184,6 +184,9 @@ func setup_party_ui():
 	Party.party_changed.connect(_on_party_changed)
 	Party.member_hp_changed.connect(_on_member_hp_changed)
 	Party.message_emitted.connect(_on_party_message)
+	# Field magic (healing, resurrection, MP regeneration) can change the hero
+	# outside the party signals, so keep the HUD in sync with it too.
+	Magic.magic_changed.connect(_refresh_party_ui)
 	_refresh_party_ui()
 
 
@@ -238,6 +241,7 @@ func open_party_panel():
 		return
 	if inventory_panel:
 		close_inventory()
+	_stop_held_movement()
 	party_selected = 0
 	party_panel.visible = true
 	_refresh_party_panel()
@@ -294,7 +298,7 @@ func handle_party_input(event: InputEvent):
 	elif event.is_action_pressed("ui_down") or event.is_action_pressed("move_down"):
 		party_selected = (party_selected + 1) % Party.members.size()
 		_refresh_party_panel()
-	elif event is InputEventKey and event.pressed and event.keycode == KEY_D:
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_D:
 		_dismiss_selected_party_member()
 
 
@@ -310,6 +314,8 @@ func _dismiss_selected_party_member():
 func _request_party_reminder():
 	if Party.members.is_empty():
 		_show_party_banner("You have no companions to counsel you yet.")
+		return
+	if Party.is_reminder_on_cooldown():
 		return
 	var scene_path := ""
 	if get_tree() and get_tree().current_scene:
@@ -342,22 +348,35 @@ func _on_party_banner_timeout():
 		party_banner.visible = false
 
 
+## Modals and combat must gate both the initial key press and the held-key
+## timer, otherwise a timer started before opening a panel keeps walking.
+func _movement_blocked() -> bool:
+	if in_combat:
+		return true
+	if dialog_tree and dialog_tree.is_busy():
+		return true
+	if spellbook_ui and spellbook_ui.is_open():
+		return true
+	if shop_ui and shop_ui.is_open():
+		return true
+	if inventory_panel:
+		return true
+	if party_panel and party_panel.visible:
+		return true
+	return false
+
+
+func _stop_held_movement() -> void:
+	is_moving = false
+	if move_timer:
+		move_timer.stop()
+
+
 # Calls the move function with the appropriate input key
 # if any input map action is triggered
 func _unhandled_input(event):
-	# The overworld hero stays in the tree while combat runs; ignore movement
-	# input so it does not walk around behind the combat scene.
-	if in_combat:
-		return
-	if dialog_tree and dialog_tree.is_busy():
-		return
-	if spellbook_ui and spellbook_ui.is_open():
-		return
-	if shop_ui and shop_ui.is_open():
-		return
-	if inventory_panel:
-		return
-	if party_panel and party_panel.visible:
+	if _movement_blocked():
+		_stop_held_movement()
 		return
 	for action in inputs.keys():
 		if event.is_action_pressed(action) and not is_moving:
@@ -367,9 +386,8 @@ func _unhandled_input(event):
 
 # Called when the move timer times out
 func _on_move_timer_timeout():
-	if in_combat:
-		return
-	if shop_ui and shop_ui.is_open():
+	if _movement_blocked():
+		_stop_held_movement()
 		return
 	for action in inputs.keys():
 		if Input.is_action_pressed(action):
@@ -404,6 +422,8 @@ var inv_selected: int = 0
 var inv_item_keys: Array = []
 var inv_equip_slot_index: int = 0
 var inv_target_character: int = 0
+var inv_inventory_scroll: ScrollContainer = null
+var inv_inventory_selected_row: Control = null
 
 func open_inventory():
 	if inventory_canvas and is_instance_valid(inventory_canvas):
@@ -418,6 +438,7 @@ func open_inventory():
 	if party_panel and party_panel.visible:
 		close_party_panel()
 
+	_stop_held_movement()
 	inv_tab_index = 0
 	inv_selected = 0
 	inv_equip_slot_index = 0
@@ -459,6 +480,8 @@ func build_inventory_panel():
 	inventory_tabs = null
 	inv_footer_label = null
 	inv_target_label = null
+	inv_inventory_scroll = null
+	inv_inventory_selected_row = null
 
 	inv_tab_index = clampi(inv_tab_index, 0, _character_count())
 	inv_equip_slot_index = clampi(inv_equip_slot_index, 0, GameConstants.EQUIPMENT_SLOTS.size() - 1)
@@ -549,6 +572,7 @@ func build_inventory_panel():
 	inventory_tabs.set_tab_title(character_count, "Inventory")
 	inventory_tabs.current_tab = inv_tab_index
 	inventory_tabs.tab_changed.connect(_on_inventory_tab_changed)
+	_scroll_inventory_selection()
 
 	var status := Label.new()
 	status.text = inv_message
@@ -629,6 +653,7 @@ func _build_inventory_tab() -> Control:
 	var scroll := ScrollContainer.new()
 	scroll.name = "Inventory"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	inv_inventory_scroll = scroll
 	var page := VBoxContainer.new()
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	page.add_theme_constant_override("separation", 4)
@@ -654,7 +679,9 @@ func _build_inventory_tab() -> Control:
 			var slot_tag := "  [%s]" % slot if slot != "" else ""
 			var prefix := "► " if i == inv_selected else "   "
 			var color := Color.YELLOW if i == inv_selected else Color.WHITE
-			_add_label(page, "%s%s x%d%s" % [prefix, display, count, slot_tag], 15, color)
+			var row := _add_label(page, "%s%s x%d%s" % [prefix, display, count, slot_tag], 15, color)
+			if i == inv_selected:
+				inv_inventory_selected_row = row
 
 	if not inv_item_keys.is_empty() and inv_selected < inv_item_keys.size():
 		var selected_id: String = inv_item_keys[inv_selected]
@@ -708,12 +735,21 @@ func _rebuild_inventory_after_tab_change():
 		return
 	build_inventory_panel()
 
-func _add_label(parent: Node, text: String, size: int, color: Color):
+func _add_label(parent: Node, text: String, size: int, color: Color) -> Label:
 	var l = Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	parent.add_child(l)
+	return l
+
+func _scroll_inventory_selection() -> void:
+	await get_tree().process_frame
+	if inv_tab_index < _character_count():
+		return
+	if is_instance_valid(inv_inventory_scroll) and is_instance_valid(inv_inventory_selected_row):
+		inv_inventory_scroll.ensure_control_visible(inv_inventory_selected_row)
+
 
 func handle_inventory_input(event: InputEvent):
 	if event.is_action_pressed("ui_inventory") or event.is_action_pressed("ui_cancel"):
@@ -922,6 +958,7 @@ func _input(event):
 		return
 
 func open_spellbook():
+	_stop_held_movement()
 	if inventory_panel:
 		close_inventory()
 	if dialog_tree:
@@ -936,6 +973,7 @@ func _on_spellbook_closed():
 func open_shop(shop_id: String, mode: String = "buy"):
 	if in_combat or shop_ui == null or not Shops.has_shop(shop_id):
 		return
+	_stop_held_movement()
 	if inventory_panel:
 		close_inventory()
 	if party_panel:
@@ -1026,9 +1064,14 @@ var stored_overworld_scene: Node = null
 func start_combat_encounter(enemy_list: Array[String]):
 	if in_combat:
 		return
+	# Load first: if the combat scene is unavailable, leave party HUD, music,
+	# dialogs, and gumps exactly as they were on the field.
+	var combat_scene = load("res://scenes/combat.tscn")
+	if not combat_scene:
+		push_error("Could not load combat scene")
+		return
 	in_combat = true
-	is_moving = false
-	move_timer.stop()
+	_stop_held_movement()
 
 	# Overworld gumps vanish when combat begins; they are scene-local and will
 	# be spawned again after the fight.
@@ -1055,15 +1098,6 @@ func start_combat_encounter(enemy_list: Array[String]):
 	Audio.stop_music()
 	dialog_tree.set_process_unhandled_input(false)
 
-	var combat_scene = load("res://scenes/combat.tscn")
-	if not combat_scene:
-		in_combat = false
-		dialog_tree.set_process_unhandled_input(true)
-		if current_scene:
-			var failed_manager = current_scene.get_node_or_null("MonsterGumps")
-			if failed_manager and failed_manager.has_method("on_combat_ended"):
-				failed_manager.on_combat_ended()
-		return
 	var combat_instance = combat_scene.instantiate()
 
 	var combat_system = combat_instance.get_node_or_null("CombatSystem")

@@ -67,6 +67,9 @@ var pending_combat_warning: String = ""
 
 var _last_warning_ms: Dictionary = {}
 var _last_reminder_ms: int = -REMINDER_COOLDOWN_MS
+## Dismissed companions keep their non-player-assigned loadout so recruiting
+## them again cannot grant a second copy of their starter gear.
+var _departed_members: Dictionary = {}
 
 
 # --- Membership ---
@@ -124,6 +127,7 @@ func join_npc(npc_data: Dictionary, village: String = "") -> Dictionary:
 		return {"ok": false, "message": refusal}
 
 	var member := _build_member(npc_data, village)
+	_restore_departed_member(member)
 	members.append(member)
 	set_quest_flag("joined_" + str(member.get("id", "")).replace("::", "_"), true)
 	member_joined.emit(member)
@@ -136,12 +140,41 @@ func dismiss(member_id: String) -> bool:
 	for i in range(members.size()):
 		if str(members[i].get("id", "")) == member_id:
 			var member: Dictionary = members[i]
+			_return_assigned_gear(member)
+			_departed_members[member_id] = member.duplicate(true)
 			members.remove_at(i)
 			member_left.emit(member)
 			party_changed.emit()
 			emit_message(str(member.get("name", "Companion")), "leaves your company.")
 			return true
 	return false
+
+
+## Player-assigned gear goes back to the shared bag. The NPC's own starting
+## loadout stays with them and is restored if they are recruited again.
+func _return_assigned_gear(member: Dictionary) -> void:
+	var assigned: Array = member.get("player_equipped", [])
+	var equipped := member_equipped(member)
+	for slot in GameConstants.EQUIPMENT_SLOTS:
+		if not slot in assigned:
+			continue
+		var item_id := str(equipped.get(slot, ""))
+		if item_id != "":
+			Global.inventory.add_item(item_id, 1)
+		equipped[slot] = ""
+	member["equipped"] = equipped
+	member["player_equipped"] = []
+
+
+func _restore_departed_member(member: Dictionary) -> void:
+	var key := str(member.get("id", ""))
+	if not _departed_members.has(key):
+		return
+	var previous: Dictionary = _departed_members[key]
+	if previous.get("equipped") is Dictionary:
+		member["equipped"] = previous["equipped"].duplicate(true)
+	_sync_member_weapon(member)
+	_departed_members.erase(key)
 
 
 func dismiss_member(member_id: String) -> bool:
@@ -164,6 +197,10 @@ func _build_member(npc_data: Dictionary, village: String) -> Dictionary:
 	var equipped := GameConstants.default_equipment()
 	if weapon != "" and str(weapon_data.get("slot", "")) == "weapon":
 		equipped["weapon"] = weapon
+	# An explicit NPC RANGE is authored data, not a weapon property, so keep it
+	# separate from the derived attack_range that equipment sync updates.
+	var range_override := _to_int(npc_data.get("RANGE", 0), 0)
+	var attack_range := range_override if range_override > 0 else maxi(1, _to_int(weapon_data.get("range", 1), 1))
 	return {
 		"id": member_key(npc_data, village),
 		"name": display_name(npc_data),
@@ -177,8 +214,10 @@ func _build_member(npc_data: Dictionary, village: String) -> Dictionary:
 		"hit": clampi(_to_int(npc_data.get("HIT", 70), 70), 1, 99),
 		"dodge": clampi(_to_int(npc_data.get("DODGE", 5), 5), 0, 50),
 		"weapon": weapon,
-		"attack_range": maxi(1, _to_int(npc_data.get("RANGE", weapon_data.get("range", 1)), 1)),
+		"attack_range": attack_range,
+		"range_override": range_override,
 		"equipped": equipped,
+		"player_equipped": [],
 		"sprite_path": sprite_path_for(npc_data),
 		"traits": traits,
 		"data": npc_data.duplicate(true),
@@ -229,6 +268,9 @@ func member_weapon_data(member: Dictionary) -> Dictionary:
 
 
 func member_attack_range(member: Dictionary) -> int:
+	var range_override := int(member.get("range_override", 0))
+	if range_override > 0:
+		return range_override
 	if member_weapon(member) == "":
 		return 1
 	var weapon_data := member_weapon_data(member)
@@ -270,6 +312,10 @@ func equip_member_item(member_id: String, item_id: String) -> bool:
 	Global.inventory.remove_item(item_id, 1)
 	equipped[slot] = item_id
 	member["equipped"] = equipped
+	var assigned: Array = member.get("player_equipped", [])
+	if not slot in assigned:
+		assigned.append(slot)
+	member["player_equipped"] = assigned
 	_sync_member_weapon(member)
 	party_changed.emit()
 	return true
@@ -289,6 +335,9 @@ func unequip_member_item(member_id: String, slot: String) -> bool:
 	Global.inventory.add_item(item_id, 1)
 	equipped[slot] = ""
 	member["equipped"] = equipped
+	var assigned: Array = member.get("player_equipped", [])
+	assigned.erase(slot)
+	member["player_equipped"] = assigned
 	_sync_member_weapon(member)
 	party_changed.emit()
 	return true
@@ -324,9 +373,9 @@ func after_combat_victory() -> void:
 			revived.append(str(member.get("name", "Companion")))
 	var healer := first_with_trait(TRAIT_HEALER)
 	if not healer.is_empty() and int(healer.get("hp", 0)) > 0:
-		var amount := maxi(1, int(float(healer.get("max_hp", 20)) * 0.25))
 		for member in members:
 			if int(member.get("hp", 0)) > 0:
+				var amount := maxi(1, int(float(member.get("max_hp", 20)) * 0.25))
 				member["hp"] = mini(int(member.get("max_hp", 1)), int(member.get("hp", 0)) + amount)
 		emit_message(str(healer.get("name", "The healer")), "tends the party's wounds after the battle.")
 	if not revived.is_empty():
@@ -375,9 +424,13 @@ func check_field_warnings(tile_type: String, scene_path: String) -> void:
 		return
 
 
+func is_reminder_on_cooldown() -> bool:
+	return Time.get_ticks_msec() - _last_reminder_ms < REMINDER_COOLDOWN_MS
+
+
 func remind(scene_path: String = "", tile_type: String = "") -> String:
 	var now := Time.get_ticks_msec()
-	if now - _last_reminder_ms < REMINDER_COOLDOWN_MS:
+	if is_reminder_on_cooldown():
 		return ""
 	var speaker := first_with_trait(TRAIT_QUEST_REMINDER)
 	if speaker.is_empty():
@@ -580,6 +633,7 @@ func to_dict() -> Dictionary:
 	return {
 		"members": members.duplicate(true),
 		"quest_flags": quest_flags.duplicate(true),
+		"departed_members": _departed_members.duplicate(true),
 	}
 
 
@@ -602,19 +656,48 @@ func from_dict(data: Dictionary) -> void:
 					if str(Global.get_item_data(legacy_weapon).get("slot", "")) == "weapon":
 						equipped["weapon"] = legacy_weapon
 				member["equipped"] = equipped
+				_migrate_member_fields(member)
 				_sync_member_weapon(member)
 				members.append(member)
 	quest_flags = {}
 	var raw_flags = data.get("quest_flags", {})
 	if raw_flags is Dictionary:
 		quest_flags = raw_flags.duplicate(true)
+	_departed_members = {}
+	var raw_departed = data.get("departed_members", {})
+	if raw_departed is Dictionary:
+		for key in raw_departed:
+			if raw_departed[key] is Dictionary:
+				_departed_members[str(key)] = raw_departed[key].duplicate(true)
 	pending_combat_warning = ""
 	party_changed.emit()
+
+
+## Older saves have no player_equipped or range_override fields. Infer the
+## former from the NPC's authored WEAPON and the latter from its RANGE.
+func _migrate_member_fields(member: Dictionary) -> void:
+	if not (member.get("player_equipped") is Array):
+		var assigned: Array = []
+		var data: Dictionary = member.get("data", {}) if member.get("data") is Dictionary else {}
+		var innate_weapon := str(data.get("WEAPON", ""))
+		var equipped := member_equipped(member)
+		for slot in GameConstants.EQUIPMENT_SLOTS:
+			var item_id := str(equipped.get(slot, ""))
+			if item_id == "":
+				continue
+			if slot == "weapon" and item_id == innate_weapon:
+				continue
+			assigned.append(slot)
+		member["player_equipped"] = assigned
+	if not member.has("range_override"):
+		var data2: Dictionary = member.get("data", {}) if member.get("data") is Dictionary else {}
+		member["range_override"] = _to_int(data2.get("RANGE", 0), 0)
 
 
 func reset() -> void:
 	members.clear()
 	quest_flags.clear()
+	_departed_members.clear()
 	pending_combat_warning = ""
 	_last_warning_ms.clear()
 	_last_reminder_ms = -REMINDER_COOLDOWN_MS
