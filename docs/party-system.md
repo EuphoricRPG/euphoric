@@ -9,9 +9,21 @@ their voices to conversations, and call out what they notice on the road.
 | Key | Action |
 | --- | --- |
 | **P** | Open/close the party panel |
-| **Up/Down** | Select a companion in the party panel |
+| **I** | Open/close the inventory and equipment window |
+| **Up/Down** | Select a companion in the party panel, or a slot/item in the inventory |
+| **Left/Right** | Choose which character receives an item (inventory tab) |
+| **Enter** | Equip the selected item, or unequip the selected slot |
+| **Tab / Shift+Tab** | Switch inventory tabs |
 | **D** | Dismiss the selected companion |
 | **R** | Ask a quest-minded companion for the next step |
+
+The inventory window is a screen-space tabbed panel: one tab per character
+(the hero is tab 1), with the shared party bag as the last tab. Gold and the
+bag are shared, while each character keeps their own weapon, armor, helm,
+shield, and accessory. Equipping an item on the Inventory tab removes it from
+the bag and puts it on the chosen character; unequipping a character's slot
+returns the item to the bag. Companion loadouts are included in saves and
+their weapon damage, range, and equipment defense apply in combat.
 
 The compact party HUD appears at the top-left whenever at least one companion
 has joined. It lists the hero and each companion's HP.

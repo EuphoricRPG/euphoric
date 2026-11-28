@@ -209,22 +209,27 @@ func spawn_combat_units():
 			break
 		var pos: Vector2i = companion_positions[companion_index]
 		companion_index += 1
+		var companion_weapon := Party.member_weapon(member)
+		var companion_weapon_data := Global.get_item_data(companion_weapon)
 		var pet := CombatUnit.new(
 			str(member.get("name", "Companion")),
 			true,
-			str(member.get("weapon", "sword")),
+			companion_weapon,
 			str(member.get("sprite_path", ""))
 		)
 		pet.is_hero = false
 		pet.party_id = str(member.get("id", ""))
 		pet.max_hp = maxi(1, int(member.get("max_hp", 20)))
 		pet.current_hp = clampi(int(member.get("hp", pet.max_hp)), 1, pet.max_hp)
-		pet.attack_power = maxi(1, int(member.get("attack", 5)))
-		pet.defense = maxi(0, int(member.get("defense", 2)))
+		pet.attack_power = maxi(1, int(member.get("attack", 5))
+			+ int(companion_weapon_data.get("damage", 0))
+			+ Party.member_equipment_bonus(member, "attack"))
+		pet.defense = maxi(0, int(member.get("defense", 2))
+			+ Party.member_equipment_bonus(member, "defense"))
 		pet.dex_modifier = int(member.get("dex", 0))
 		pet.hit_pct = int(member.get("hit", 70))
 		pet.dodge_pct = int(member.get("dodge", 5))
-		pet.attack_range = maxi(1, int(member.get("attack_range", 1)))
+		pet.attack_range = Party.member_attack_range(member)
 		pet.grid_pos = pos
 		pet.position = Vector2(pos.x * GRID_SIZE, pos.y * GRID_SIZE)
 		add_child(pet)
